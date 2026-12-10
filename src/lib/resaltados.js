@@ -3,6 +3,7 @@
 // colors, their notes, page numbers and dates: lectura.js says what each one is.
 import { cabeOtro, cabeSenalador, cambiarResaltadoEn, conPagina, conResaltado, conSenalador, esDoc, estaSenalada, lecturaEn, nombrarSenaladorEn, sanearResaltado, sanearSenalador, sinResaltado, sinSenalador } from './lectura';
 import { cambiarMio, mioActual } from './mio';
+import { cabeTinta, pesoDe, sanearTinta } from './tinta';
 
 function cambiar(doc, fn) {
   if (!esDoc(doc)) return false;
@@ -48,4 +49,26 @@ export const sacarSenalador = (doc, pagina) => cambiar(doc, (l) => sinSenalador(
 export function nombrarSenalador(doc, pagina, nombre) {
   if (!esDoc(doc) || !estaSenalada(lecturaDe(mioActual(), doc), pagina)) return false;
   return cambiar(doc, (l) => nombrarSenaladorEn(l, pagina, nombre));
+}
+
+// ---------- What the student writes and draws over the pages (tinta.js) ----------
+// Everything of every file weighs at most this many points: it all lives in this browser's storage, with the rest.
+export const MAX_PUNTOS_TODA_LA_TINTA = 150_000;
+
+const pesoDeTodo = (lecturas, sin) => Object.entries(lecturas ?? {}).reduce((n, [d, l]) => n + (l.tinta ?? []).filter((t) => !(d === sin?.doc && t.id === sin.id)).reduce((m, t) => m + pesoDe(t), 0), 0);
+
+/** A new line or text, or one changed (by its id). False if it doesn't read or doesn't fit. */
+export function ponerTinta(doc, t) {
+  const limpio = sanearTinta(t);
+  if (!limpio) return false;
+  const lecturas = mioActual().lecturas;
+  if (!cabeTinta(lecturaEn(lecturas, doc).tinta ?? [], limpio)) return false;
+  if (pesoDeTodo(lecturas, { doc, id: limpio.id }) + pesoDe(limpio) > MAX_PUNTOS_TODA_LA_TINTA) return false;
+  return cambiar(doc, (l) => ({ ...l, tinta: [...(l.tinta ?? []).filter((x) => x.id !== limpio.id), limpio] }));
+}
+
+/** Erases some at once. */
+export function borrarTinta(doc, ids) {
+  const fuera = new Set(ids);
+  return cambiar(doc, (l) => ({ ...l, tinta: (l.tinta ?? []).filter((x) => !fuera.has(x.id)) }));
 }

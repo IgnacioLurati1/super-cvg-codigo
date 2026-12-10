@@ -4,9 +4,38 @@
 // Older updates keep `cambios` ([kind, text]), shown the same way. In the student's words: nothing technical.
 
 // PENDING PUBLICATION, without a date and not shown: on publishing, it goes into NOVEDADES with that day's date.
-export const PENDIENTES = [];
+export const PENDIENTES = [
+];
 
 export const NOVEDADES = [
+  {
+    fecha: '2026-12-10',
+    titulo: 'Escribir sobre los apuntes',
+    funciones: [
+      {
+        tipo: 'nuevo',
+        nombre: 'Escribir y dibujar sobre un PDF',
+        texto: 'Con el lápiz del lector escribís, dibujás y resaltás a mano sobre las páginas. El PDF no cambia.',
+        puntos: [
+          'Lápiz, resaltador, texto y goma, con seis colores y tres grosores.',
+          'La goma borra solo por donde pasa, y Ctrl+Z deshace.',
+          'Lo que escribís queda junto al archivo y va a tu Google Drive si lo tenés prendido.',
+          'En una sesión en vivo lo ven y lo escriben todos, también sobre los resúmenes en PDF o HTML del banco.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Apuntes en HTML en una sesión en vivo',
+        texto: 'Subí un HTML de tu compu y lo leen todos como una hoja, igual en cada pantalla. Pueden escribirle encima con el lápiz.',
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Fotos en la pizarra',
+        texto: 'Poné una foto en la pizarra de una sesión con el botón, pegándola o arrastrándola. Queda detrás de lo dibujado y se agranda desde la esquina.',
+      },
+    ],
+    arreglos: [],
+  },
   {
     fecha: '2026-11-27',
     titulo: 'Arreglos',

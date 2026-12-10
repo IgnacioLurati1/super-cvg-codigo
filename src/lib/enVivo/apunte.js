@@ -61,6 +61,41 @@ export async function tipoDeBytes(blob) {
   return null;
 }
 
+/** Whether the bytes are an HTML page (an apunte saved from the computer): text without NULs that starts as one. Read
+ * only from its first bytes, as a PDF or a picture. */
+export async function esHtml(blob) {
+  const b = new Uint8Array(await blob.slice(0, 2048).arrayBuffer());
+  if (b.includes(0)) return false;
+  const inicio = new TextDecoder('utf-8').decode(b).replace(/^\uFEFF/, '').trimStart().slice(0, 600).toLowerCase();
+  return /^<!doctype html|^<html[\s>]|^<head[\s>]|^<body[\s>]|^<meta[\s>]|^<!--[\s\S]*?-->\s*<(!doctype html|html)/.test(inicio);
+}
+
+// What a peer's HTML may load: nothing from outside (a picture of a tracker would tell where each one is), only what
+// it carries inside, and its own styles.
+const POLITICA_AJENA = "default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'";
+
+/** A peer's HTML ready for a frame without scripts: isolated as a summary (documentoAislado) and closed to the
+ * network by a policy of its own. */
+export function documentoDeApunte(html, aislar) {
+  const doc = new DOMParser().parseFromString(aislar(html), 'text/html');
+  // What would be fetched from outside is taken out before the frame even tries (the policy stays as a second lock).
+  for (const el of doc.querySelectorAll('[src], [srcset], [poster], [background]')) {
+    for (const nombre of ['src', 'srcset', 'poster', 'background']) {
+      const v = el.getAttribute(nombre);
+      if (v !== null && !/^\s*data:/i.test(v)) el.removeAttribute(nombre);
+    }
+  }
+  const politica = doc.createElement('meta');
+  politica.httpEquiv = 'Content-Security-Policy';
+  politica.content = POLITICA_AJENA;
+  doc.head.prepend(politica);
+  return `<!doctype html>\n${doc.documentElement.outerHTML}`;
+}
+
+/** Whether a file of the computer can go up to an Apunte: a PDF, a picture or an HTML (by its type or name; the bytes
+ * are checked where it opens). */
+export const sePuedeSubir = (blob, nombre = '') => sePuedeLlevar(blob, nombre) || (blob instanceof Blob && (blob.type === 'text/html' || /\.html?$/i.test(nombre)));
+
 /** Whether a file of the site can go to the table: a PDF or a picture (by its type or name; the bytes are checked
  * where it opens). */
 export const sePuedeLlevar = (blob, nombre = '') =>

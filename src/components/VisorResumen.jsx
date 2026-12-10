@@ -325,6 +325,15 @@ function Html({ r, alPreguntar, enMesa, letra = SIN_LETRA }) {
     r.js && 'Tiene partes interactivas que andan solo en El Santo Resumen.',
     datos.formulas && 'Las fórmulas se ven bien solo en El Santo Resumen.',
   ].filter(Boolean);
+  // At the table of a live session, a sheet everyone sees the same and writes over (HojaCompartida.jsx).
+  if (enMesa?.hoja) {
+    return (
+      <>
+        {notas.length > 0 && <p className="visor__nota visor__nota--arriba">{notas.join(' ')}</p>}
+        {enMesa.hoja(datos.documento)}
+      </>
+    );
+  }
   return (
     <>
       {notas.length > 0 && <p className="visor__nota visor__nota--arriba">{notas.join(' ')}</p>}

@@ -14,7 +14,7 @@ import { borradorEscrito, llevarAlLaboratorio } from '../lib/laboratorio/pendien
 import { mioActual, useMio } from '../lib/mio';
 import { opcionesPdf } from '../lib/opcionesPdf';
 import { TROZO, transportePara } from '../lib/pdfPartes';
-import { borrarResaltado, cambiarResaltado, lecturaDe, nombrarSenalador, recordarPagina, resaltar, sacarSenalador, senalar } from '../lib/resaltados';
+import { borrarResaltado, borrarTinta, cambiarResaltado, lecturaDe, nombrarSenalador, ponerTinta, recordarPagina, resaltar, sacarSenalador, senalar } from '../lib/resaltados';
 import { useUI } from './ui';
 import { IconoMenu } from '../layouts/Menu';
 import { ariaDe, atajo, LEER_EN_VOZ, vigentes } from './lector/atajos';
@@ -28,6 +28,7 @@ import Pagina, { cajasDeRango, lugarDe } from './lector/Pagina';
 import Panel from './lector/Panel';
 import { codigoDeRango } from './lector/codigoDeSeleccion';
 import { BarraSeleccion, Globo } from './lector/Resaltar';
+import { BarraTinta, BotonEscribir, CapaTinta, useTinta } from './lector/Tinta';
 import { BotonSenalar, useSenaladores } from './lector/Senaladores';
 import { BarraVoz, BotonVoz, useVoz } from './lector/Voz';
 import { useSobreTeclado } from './lector/sobreTeclado';
@@ -218,6 +219,13 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
   // Where the highlights, notes and bookmarks are kept: the file's, a live session's, or nowhere (then there are none).
   const notas = useMemo(() => compartido?.notas ?? (doc ? notasEnDisco(doc) : null), [compartido?.notas, doc]);
   const lectura = compartido ? compartido.lectura : doc ? lecturaDe(mio, doc) : LECTURA_VACIA;
+  // What is written and drawn over the pages («Escribir», lector/Tinta.jsx): kept where the highlights are.
+  const tintaGuardada = lectura.tinta;
+  const fuenteTinta = useMemo(
+    () => compartido?.tinta ?? (doc ? { lista: tintaGuardada ?? [], poner: (t) => ponerTinta(doc, t), borrar: (ids) => borrarTinta(doc, ids) } : null),
+    [compartido?.tinta, doc, tintaGuardada],
+  );
+  const tinta = useTinta(fuenteTinta);
   const [arranque] = useState(() => {
     const guardada = doc ? lecturaDe(mioActual(), doc).pagina : null;
     const pagina = Math.min(total, Math.max(1, inicio?.pagina ?? guardada ?? 1));
@@ -273,7 +281,8 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
   // covered at the top. With the panel or Consultron open, they stay in their place.
   const techoRef = useRef(null);
   const [techo, setTecho] = useState(0);
-  const flotante = tactil && angosto && panel === null && !conConsultron;
+  // While writing over the pages («Escribir») they stay too: its tools are in them.
+  const flotante = tactil && angosto && panel === null && !conConsultron && !tinta.herramienta;
   const techoPaginas = flotante ? techo : 0;
   const layout = useMemo(() => armarLayout(tamanos, escala, vista.ancho, BORDE, techoPaginas, vista.lado), [tamanos, escala, vista.ancho, techoPaginas, vista.lado]);
   // The zoom as a live session shares it: 'auto', 'ancho' or the percent.
@@ -1357,6 +1366,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
         escala={escala}
         cerca={i >= desde && i <= hasta}
         resaltados={porPagina.get(n) ?? NADA}
+        tinta={tinta.porPagina.get(n) ?? NADA}
         senalada={senal.senaladas.has(n)}
         abierto={abierto?.pagina === n ? abierto.id : null}
         destello={destello && porPagina.get(n)?.some((r) => r.id === destello.id) ? destello : null}
@@ -1458,6 +1468,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
           <span className="lector__ir-total" aria-hidden="true">de {total}</span>
         </span>
         {notas && <BotonSenalar senalada={senal.senalada} anuncio={senal.anuncio} atajo={atajo('Señalar esta página o sacarle el señalador', unaTecla)} onClick={() => senal.alternar()} />}
+        {tinta.disponible && <BotonEscribir tinta={tinta} />}
         {compartido?.barra}
         <span className="lector__grupo lector__grupo--fin">
           {hayConsultron && !soloEnCaja && (
@@ -1492,6 +1503,11 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
           )}
         </span>
       </div>
+
+      <BarraTinta tinta={tinta} alCerrar={() => {
+        tinta.elegir(null);
+        marco.current?.focus({ preventScroll: true });
+      }} />
 
       {masAbierto && (
         <div id="lector-mas" className="lector__mas" role="group" aria-label="Más herramientas" onFocus={alEnfocarHerramienta}>
@@ -1602,6 +1618,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
           <div ref={contenido} className="lector__paginas" style={{ width: layout.ancho, height: layout.alto }} onClick={alTocarPaginas}>
             {paginas}
             {compartido?.capa?.(layout)}
+            <CapaTinta tinta={tinta} layout={layout} marco={marco} />
             {barra && (
               <BarraSeleccion
                 estilo={barra}

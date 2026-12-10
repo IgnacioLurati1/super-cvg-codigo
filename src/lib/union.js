@@ -70,6 +70,8 @@ export function piezas(mio) {
     if (l.pagina) p[`r/${doc}/pagina`] = l.pagina;
     for (const { id, ...resto } of l.resaltados ?? []) p[`r/${doc}/h/${id}`] = resto;
     for (const s of l.senaladores ?? []) p[`r/${doc}/s/${s.pagina}`] = s.nombre ? { creado: s.creado, nombre: s.nombre } : s.creado;
+    // Each thing written or drawn over its pages, too: erasing it on one device erases it on the others.
+    for (const { id, ...resto } of l.tinta ?? []) p[`r/${doc}/d/${id}`] = resto;
   }
   // Each file of the lab is an element: its name, language, code and course travel together.
   // Its test cases, and a project's, are one more (the latest list wins whole): a device with an older version of the
@@ -144,7 +146,7 @@ export function armar(p) {
   const campus = {};
   const hechas = {};
   const lecturas = {};
-  const lectura = (doc) => (lecturas[doc] ??= { pagina: null, resaltados: [], senaladores: [] });
+  const lectura = (doc) => (lecturas[doc] ??= { pagina: null, resaltados: [], senaladores: [], tinta: [] });
   const laboratorio = [];
   const proyectosLab = [];
   // The test cases of a file or a project, by its id: they join it once all is read.
@@ -193,6 +195,7 @@ export function armar(p) {
     else if ((r = /^he\/([tqec]\d{1,24})$/.exec(k))) hechas[r[1]] = v;
     else if ((r = /^r\/([^/]+)\/pagina$/.exec(k))) lectura(r[1]).pagina = v;
     else if ((r = /^r\/([^/]+)\/h\/(\d+)$/.exec(k))) lectura(r[1]).resaltados.push({ id: Number(r[2]), ...v });
+    else if ((r = /^r\/([^/]+)\/d\/(\d+)$/.exec(k))) lectura(r[1]).tinta.push({ id: Number(r[2]), ...v });
     else if ((r = /^r\/([^/]+)\/s\/(\d{1,6})$/.exec(k))) lectura(r[1]).senaladores.push(v && typeof v === 'object' ? { pagina: Number(r[2]), creado: v.creado, nombre: v.nombre } : { pagina: Number(r[2]), creado: v });
     else if ((r = /^lab\/(l[0-9a-z]{6,24})$/.exec(k))) laboratorio.push({ id: r[1], ...v });
     else if ((r = /^labp\/(q[0-9a-z]{6,24})$/.exec(k))) proyectosLab.push({ id: r[1], ...v });

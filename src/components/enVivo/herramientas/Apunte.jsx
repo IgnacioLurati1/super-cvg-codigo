@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { datosDeApunte, MAX_NOMBRE, sePuedeLlevar, tipoDeBytes } from '../../../lib/enVivo/apunte';
+import { datosDeApunte, documentoDeApunte, esHtml, MAX_NOMBRE, sePuedeSubir, tipoDeBytes } from '../../../lib/enVivo/apunte';
+import { documentoAislado } from '../../../lib/verResumen';
 import { renombrarPestana } from '../../../lib/enVivo/mesa';
 import { recuperacion } from '../../../lib/enVivo/recuperar';
 import EsperaLector from '../../lector/Espera';
 import LectorCompartido from './apunte/LectorCompartido';
 import ImagenCompartida from './apunte/ImagenCompartida';
+import HojaCompartida from './apunte/HojaCompartida';
 import { useCambios } from './useCambios';
 import './apunte/apunte.css';
 
-// The Apunte of the table (contract in src/lib/enVivo/herramientas.js): a PDF or a picture someone shared. Its bytes
+// The Apunte of the table (contract in src/lib/enVivo/herramientas.js): a PDF, a picture or an HTML someone shared. Its bytes
 // come in encrypted parts from whoever has it and stay in this browser's memory only: never on disk, never in the
 // cache of read PDFs.
 
@@ -29,9 +31,10 @@ function Archivo({ mesa, datos }) {
     let vivo = true;
     pedir(archivo, de)
       .then(async (blob) => {
-        const tipo = await tipoDeBytes(blob);
+        const tipo = (await tipoDeBytes(blob)) ?? ((await esHtml(blob)) ? 'html' : null);
         if (!vivo) return;
-        if (!tipo) setError('Este archivo no es un PDF ni una foto.');
+        if (!tipo) setError('Este archivo no es un PDF, una foto ni un HTML.');
+        else if (tipo === 'html') setAbierto({ blob, tipo, documento: documentoDeApunte(await blob.text(), documentoAislado) });
         else setAbierto({ blob: tipo === 'pdf' ? blob : new Blob([blob], { type: tipo }), tipo });
       })
       .catch((e) => vivo && setError(e?.conocido ? e.message : 'No llegó el archivo.'));
@@ -47,6 +50,7 @@ function Archivo({ mesa, datos }) {
 
   if (error) return <p className="apunte-vivo__aviso" role="alert">{error}</p>;
   if (abierto?.tipo === 'pdf') return <LectorCompartido blob={abierto.blob} nombre={nombre} mesa={mesa} />;
+  if (abierto?.tipo === 'html') return <HojaCompartida documento={abierto.documento} titulo={nombre} mesa={mesa} />;
   if (abierto) return <ImagenCompartida blob={abierto.blob} nombre={nombre} mesa={mesa} />;
 
   // Everyone keeps a copy: it comes from whoever has it. Lost only when nobody here has it anymore.
@@ -86,8 +90,8 @@ function ElegirDeNuevo({ mesa, archivo, nombre }) {
     e.target.value = '';
     if (!f) return;
     setError('');
-    if (!sePuedeLlevar(f, f.name)) {
-      setError('Solo se pueden subir PDF o fotos.');
+    if (!sePuedeSubir(f, f.name)) {
+      setError('Solo se pueden subir PDF, fotos o HTML.');
       return;
     }
     try {
@@ -99,7 +103,7 @@ function ElegirDeNuevo({ mesa, archivo, nombre }) {
   return (
     <>
       <button type="button" className="boton" onClick={() => campo.current?.click()}>Elegir el archivo de nuevo</button>
-      <input ref={campo} type="file" hidden accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" onChange={elegir} />
+      <input ref={campo} type="file" hidden accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,text/html,.html,.htm" onChange={elegir} />
       {error && <p className="apunte-vivo__aviso" role="alert">{error}</p>}
     </>
   );
@@ -114,8 +118,8 @@ function Vacio({ mesa }) {
     e.target.value = '';
     if (!archivo) return;
     setError('');
-    if (!sePuedeLlevar(archivo, archivo.name)) {
-      setError('Solo se pueden subir PDF o fotos.');
+    if (!sePuedeSubir(archivo, archivo.name)) {
+      setError('Solo se pueden subir PDF, fotos o HTML.');
       return;
     }
     try {
@@ -133,9 +137,9 @@ function Vacio({ mesa }) {
   };
   return (
     <div className="apunte-vivo__vacio">
-      <p>Subí un PDF o una foto y lo ven todos los de la sesión.</p>
-      <button type="button" className="boton" onClick={() => campo.current?.click()}>Subir un PDF de tu compu</button>
-      <input ref={campo} type="file" hidden accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" onChange={subir} />
+      <p>Subí un PDF, una foto o un apunte en HTML y lo ven todos los de la sesión.</p>
+      <button type="button" className="boton" onClick={() => campo.current?.click()}>Subir un archivo de tu compu</button>
+      <input ref={campo} type="file" hidden accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,text/html,.html,.htm" onChange={subir} />
       <p className="apunte-vivo__nota">Hasta 25 MB.</p>
       {error && <p className="apunte-vivo__aviso" role="alert">{error}</p>}
     </div>

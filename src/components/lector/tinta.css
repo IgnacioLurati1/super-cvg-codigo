@@ -1,0 +1,246 @@
+/* «Escribir» of the reader (Tinta.jsx). The inks are fixed, like a pen's on paper: they live inside the page, so the
+   dark and sepia pages turn them with it. The highlighter multiplies over the paper, as a real one does. */
+
+.tinta--tinta { --tinta: #1f2328; }
+.tinta--azul { --tinta: #1d4ed8; }
+.tinta--rojo { --tinta: #c62828; }
+.tinta--verde { --tinta: #15803d; }
+.tinta--amarillo { --tinta: #f5c400; }
+.tinta--rosa { --tinta: #e83e8c; }
+
+.tinta {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tinta__lapiz {
+  fill: var(--tinta);
+}
+
+.tinta__marcador {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.4;
+  mix-blend-mode: multiply;
+}
+
+.tinta__texto,
+.tinta__campo {
+  font-family: Kalam, 'Segoe Print', 'Comic Sans MS', cursive;
+  font-weight: 700;
+}
+
+.tinta__texto {
+  fill: var(--tinta);
+  white-space: pre;
+}
+
+/* ---------- While writing ---------- */
+
+.lector__tinta-capa {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lector__tinta-capa[data-herramienta='t'] {
+  cursor: text;
+}
+
+.lector__tinta-capa[data-herramienta='b'] {
+  cursor: cell;
+}
+
+.lector__tinta-viva {
+  position: absolute;
+  z-index: 4;
+  inset: auto;
+  pointer-events: none;
+}
+
+.lector__tinta-texto {
+  pointer-events: auto;
+}
+
+.tinta__campo {
+  display: block;
+  min-width: 3ch;
+  margin: 0;
+  padding: 0 2px;
+  overflow: hidden;
+  border: 1.5px dashed color-mix(in srgb, var(--tinta) 55%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinta);
+  resize: none;
+  white-space: pre;
+  outline: none;
+}
+
+.tinta__campo:focus-visible {
+  border-style: solid;
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* The same filters as the page (lector.css), so what is drawn looks the same before and after letting go. */
+:root[data-pdf='oscuro'] .lector__tinta-viva,
+:root[data-pdf='tema'][data-tema='oscuro'] .lector__tinta-viva {
+  filter: var(--pdf-oscuras);
+}
+
+:root[data-pdf='sepia'] .lector__tinta-viva,
+:root[data-pdf='tema'][data-tema='claro'][data-pdf-claro='sepia'] .lector__tinta-viva {
+  filter: var(--pdf-sepia);
+}
+
+/* ---------- The bar ---------- */
+
+.lector__tinta-barra {
+  border-bottom: 1px solid var(--borde);
+  background: var(--superficie);
+  animation: tinta-barra 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lector__tinta-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 8px;
+}
+
+/* On a phone, one row that scrolls sideways, with «Listo» always at hand on its right. */
+.lector[data-angosto] .lector__tinta-fila,
+.hoja-vivo[data-angosto] .lector__tinta-fila {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lector[data-angosto] .lector__tinta-fila::-webkit-scrollbar,
+.hoja-vivo[data-angosto] .lector__tinta-fila::-webkit-scrollbar {
+  display: none;
+}
+
+.lector[data-angosto] .lector__tinta-fila > .lector__grupo--fin,
+.hoja-vivo[data-angosto] .lector__tinta-fila > .lector__grupo--fin {
+  position: sticky;
+  right: -8px;
+  padding: 0 8px 0 6px;
+  background: var(--superficie);
+  box-shadow: -10px 0 10px -6px var(--superficie);
+}
+
+@keyframes tinta-barra {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lector__tinta-barra {
+    animation-name: tinta-barra-fundido;
+  }
+
+  @keyframes tinta-barra-fundido {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+.tinta__herramienta[aria-pressed='true'],
+.tinta__grosor[aria-pressed='true'] {
+  background: var(--superficie-2);
+  color: var(--foco);
+}
+
+.tinta__colores {
+  gap: 4px;
+}
+
+.tinta__color {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tinta__color::before {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tinta);
+  /* An edge that stands out from the bar for every color, yellow too. */
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28), 0 0 0 1px color-mix(in srgb, var(--texto) 55%, transparent);
+  content: '';
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tinta__color[aria-pressed='true']::before {
+  box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--texto);
+}
+
+.tinta__color:active::before {
+  transform: scale(0.9);
+}
+
+.tinta__color:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.tinta__punto {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tinta__punto[data-g='0'] { width: 4px; height: 4px; }
+.tinta__punto[data-g='1'] { width: 8px; height: 8px; }
+.tinta__punto[data-g='2'] { width: 13px; height: 13px; }
+
+.tinta__letra {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tinta__letra[data-tam='0'] { font-size: 0.8rem; }
+.tinta__letra[data-tam='1'] { font-size: 1.05rem; }
+.tinta__letra[data-tam='2'] { font-size: 1.4rem; }
+
+.tinta__listo {
+  margin-left: 4px;
+}
+
+.tinta__aviso {
+  margin: 0;
+  padding: 0 12px 6px;
+  color: var(--error);
+  font-size: var(--t-chica);
+}
+
+.lector__boton[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}

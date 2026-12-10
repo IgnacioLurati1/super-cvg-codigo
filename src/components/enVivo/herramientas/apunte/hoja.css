@@ -1,0 +1,64 @@
+/* An HTML on the table as one sheet of paper (HojaCompartida.jsx): the reader's bar, the paper on the table's color,
+   and the same dark or sepia pages as a PDF, with what is written over it turning with it. */
+
+.hoja-vivo {
+  display: flex;
+  flex-direction: column;
+  height: var(--en-vivo-alto, min(78dvh, 56rem));
+  min-height: 22rem;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+}
+
+.hoja-vivo .hoja-vivo__barra {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.hoja-vivo__marco {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--superficie-2);
+}
+
+.hoja-vivo__marco:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.hoja-vivo__paginas {
+  position: relative;
+}
+
+.hoja-vivo__papel {
+  position: absolute;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(23 50 77 / 0.16), 0 6px 18px rgb(23 50 77 / 0.08);
+}
+
+.hoja-vivo__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}
+
+/* The same filters as a PDF's pages (lector.css). */
+:root[data-pdf='oscuro'] .hoja-vivo__papel,
+:root[data-pdf='tema'][data-tema='oscuro'] .hoja-vivo__papel {
+  filter: var(--pdf-oscuras);
+}
+
+:root[data-pdf='sepia'] .hoja-vivo__papel,
+:root[data-pdf='tema'][data-tema='claro'][data-pdf-claro='sepia'] .hoja-vivo__papel {
+  filter: var(--pdf-sepia);
+}

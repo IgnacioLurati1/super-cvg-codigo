@@ -11481,7 +11481,7 @@ try {
         }, 50);
       });
       // A PDF from the computer that the other never opens before the reload: it goes to everyone all the same.
-      await pagina.locator('input[type="file"][accept="application/pdf,image/*"]').setInputFiles({ name: 'Subido.pdf', mimeType: 'application/pdf', buffer: PDF_APUNTE });
+      await pagina.locator('input[type="file"][accept^="application/pdf,image/*"]').setInputFiles({ name: 'Subido.pdf', mimeType: 'application/pdf', buffer: PDF_APUNTE });
       await otra.getByRole('tab', { name: /^Subido/ }).waitFor();
       const trabada = (p) => p.getByText('Esta pestaña se trabó').count();
       await pagina.waitForTimeout(1500);
@@ -11543,13 +11543,13 @@ try {
       assert.equal(bajo, 'envivo-mesa__borde', 'el borde de abajo, sobre el resumen');
       await pagina.mouse.move(marco.x + marco.width / 2, (await pagina.evaluate(() => innerHeight)) - 4, { steps: 3 });
       await pagina.locator('.envivo-barra:not([data-oculta])').waitFor({ state: 'attached' });
-      // A clean HTML (by its subject, the bank comes again, without scripts): where one points inside its frame, the
-      // other sees it on the same heading, over their own frame. It goes when the pointer leaves the summary.
+      // A clean HTML (by its subject, the bank comes again, without scripts) is a sheet everyone sees the same: where one
+      // points inside it, the other sees it on the same heading. It goes when the pointer leaves the summary.
       await enBarra(pagina, 'Abrir otra herramienta');
       await pagina.locator('.envivo-abrir').getByRole('button', { name: 'Del Santo Resumen' }).click();
       await pagina.locator('.envivo-paso__filtros select').selectOption(SO);
       await pagina.locator('.envivo-paso__archivo', { hasText: 'Final con teoría' }).click();
-      const limpio = (p) => enVista(p).frameLocator('.visor__marco:not(.visor__marco--scripts)').getByRole('heading', { name: 'Semáforos y monitores' });
+      const limpio = (p) => enVista(p).frameLocator('.hoja-vivo__frame').getByRole('heading', { name: 'Semáforos y monitores' });
       await limpio(pagina).waitFor();
       await otra.bringToFront();
       // The second tab of that summary, once it reached this one: before, the last is the first.
@@ -11559,7 +11559,7 @@ try {
       const titular = await limpio(pagina).boundingBox();
       await pagina.mouse.move(titular.x + titular.width / 3, titular.y + titular.height / 2, { steps: 4 });
       await otra.bringToFront();
-      const dedo = enVista(otra).locator('.resumen-vivo__dedos .apunte-vivo__dedo');
+      const dedo = enVista(otra).locator('.hoja-vivo .apunte-vivo__dedo');
       await dedo.waitFor();
       const [enOtra, punto] = [await limpio(otra).boundingBox(), await dedo.boundingBox()];
       const centro = { x: punto.x + punto.width / 2, y: punto.y + punto.height / 2 };
@@ -11568,6 +11568,20 @@ try {
       await pagina.mouse.move(titular.x, 2, { steps: 3 });
       await otra.bringToFront();
       await dedo.waitFor({ state: 'detached' });
+      await pagina.bringToFront();
+      // What one writes over it, the other sees over the same heading.
+      await enVista(pagina).getByRole('button', { name: 'Escribir y dibujar' }).click();
+      const t = await limpio(pagina).boundingBox();
+      await pagina.mouse.move(t.x, t.y + t.height + 4);
+      await pagina.mouse.down();
+      await pagina.mouse.move(t.x + t.width / 2, t.y + t.height + 6, { steps: 6 });
+      await pagina.mouse.up();
+      await enVista(pagina).getByRole('button', { name: 'Listo', exact: true }).click();
+      await otra.bringToFront();
+      const raya = enVista(otra).locator('.hoja-vivo__papel .tinta path');
+      await raya.waitFor();
+      const [rayaOtra, tituloOtra] = [await raya.boundingBox(), await limpio(otra).boundingBox()];
+      assert.ok(Math.abs(rayaOtra.x - tituloOtra.x) < 12 && Math.abs(rayaOtra.y - (tituloOtra.y + tituloOtra.height)) < 16, 'lo escrito, bajo el mismo título en la pantalla del otro');
       await pagina.bringToFront();
       // «Volver» goes back to the tools, with the focus on what opened the step; Escape closes the box.
       await enBarra(pagina, 'Abrir otra herramienta');

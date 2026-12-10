@@ -51,7 +51,7 @@ export default function Privacidad() {
       <p>Para marcarte lo nuevo, ese navegador guarda para tu usuario solo el número de cada discusión que abriste y hasta cuándo la viste. Queda aunque toques Salir.</p>
       <h2>Lo que agregás vos</h2>
       <p>Tus anotaciones, tareas, nombres nuevos, fechas que sumaste, lo que marcaste como visto, lo que ocultaste y tu horario (comisiones, aulas, materias que sumaste y horarios que cambiaste a mano) quedan en ese navegador, sin cifrar. No los recibimos.</p>
-      <p>Lo mismo pasa con lo que resaltás o señalás en un PDF. Se guarda dónde está cada resaltado, su color, tu nota, qué páginas señalaste y la página donde lo dejaste, nunca el texto del archivo.</p>
+      <p>Lo mismo pasa con lo que resaltás o señalás en un PDF. Se guarda dónde está cada resaltado, su color, tu nota, qué páginas señalaste y la página donde lo dejaste, nunca el texto del archivo. Lo que escribís o dibujás encima se guarda igual. El archivo no cambia.</p>
       <p>De lo que marcás como hecho, a mano o al entregarlo, se guarda solo su número.</p>
       <p>De cómo armaste Hoy se guarda qué bloques ves y en qué orden. De las materias que sacaste de Hoy, el Calendario y la campana, solo su número.</p>
       <p>{CLIENTE_GOOGLE ? 'Pasan a otro dispositivo solo si los guardás en tu Google Drive.' : 'No pasan a otro dispositivo.'}</p>
@@ -110,7 +110,7 @@ export default function Privacidad() {
       <p>Salir las borra. Cada una también se borra desde Consultron.</p>
       <h2>Estudiar en vivo</h2>
       <p>Una sesión en vivo pasa por el servicio de El Santo Resumen (Supabase), cifrada con una clave que sale del código de la sesión. Ese servicio ve tu conexión y datos que no puede leer. No guarda nada.</p>
-      <p>Quienes están en la sesión ven tu nombre con la inicial del apellido, lo que escribís y lo que abrís en la mesa. Si llevás un apunte, les llega el archivo y queda solo en la memoria de su pestaña. Si llevás una materia, ven los nombres de sus secciones y de lo que tienen. Cuando alguien abre uno de sus PDF o fotos, tu navegador lo trae de tu campus y se lo pasa como un apunte.</p>
+      <p>Quienes están en la sesión ven tu nombre con la inicial del apellido, lo que escribís y lo que abrís en la mesa. Si llevás un apunte o una foto a la pizarra, les llega el archivo y queda solo en la memoria de su pestaña. Un apunte en HTML se abre sin sus programas ni nada de internet. Si llevás una materia, ven los nombres de sus secciones y de lo que tienen. Cuando alguien abre uno de sus PDF o fotos, tu navegador lo trae de tu campus y se lo pasa como un apunte.</p>
       <p>Para conectarse directo, cada navegador conoce la dirección de internet (IP) de los demás. Para averiguar la suya, tu navegador le pregunta a un servidor de Google (stun.l.google.com), que recibe tu conexión y nada más.</p>
       <p>Cada uno guarda en su navegador una copia de la mesa para volver con el mismo código. Tiene el chat, las pestañas de las herramientas y el código de la sesión. No tiene archivos ni nada del campus, como las materias que llevaron o lo que respondió el Consultron de la mesa.</p>
       <p>Si llevaste un apunte de tu campus, tu copia guarda también el número de la materia y del archivo, para volver a traerlo.{CLIENTE_GOOGLE ? ' Si guardás en tu Google Drive, la copia va a su carpeta oculta sin esos números, para volver desde otra compu.' : ''} Salir borra las copias de ese navegador. Cada una también se borra desde Estudiar en vivo.</p>

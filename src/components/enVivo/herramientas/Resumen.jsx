@@ -11,6 +11,9 @@ import { MeGusta, useGustos } from '../../MeGusta';
 import { useUI } from '../../ui';
 import { Acciones, Fila, useConsultronDelResumen } from '../../VisorResumen';
 import { usePdfDeLaMesa } from './apunte/LectorCompartido';
+import HojaCompartida from './apunte/HojaCompartida';
+import { leerTinta } from '../../../lib/enVivo/tintaMesa';
+import { tintaEnTexto } from '../../../lib/tinta';
 import { useDesplazamientoSuave } from './comun';
 import { Dedos, useDedos } from './dedos';
 import { useCambios } from './useCambios';
@@ -55,7 +58,10 @@ function SinPdf({ r, mesa }) {
   // and the summary's text.
   const [listo, setListo] = useState(null);
   const alListo = useCallback((l) => setListo(l), []);
-  const enMesa = useMemo(() => ({ pdf: null, alListo }), [alListo]);
+  // A clean HTML is a sheet everyone sees the same and writes over, as an HTML apunte; it says its text when it has it.
+  const alTexto = useCallback((texto) => setListo({ caja: null, texto }), []);
+  const hoja = (documento) => <HojaCompartida documento={documento} titulo={r.titulo} mesa={mesa} que="Resumen" alTexto={alTexto} conConsultron={false} />;
+  const enMesa = { pdf: null, alListo, hoja };
   const caja = listo?.caja ?? null;
 
   // Its text, for the session's Consultron.
@@ -65,10 +71,12 @@ function SinPdf({ r, mesa }) {
   });
   const registrar = mesa.paraConsultron;
   const nombre = FORMATOS[r.formato] ?? 'Google';
+  const datosMesa = mesa.datos;
   useEffect(() => registrar(() => {
-    if (texto.current) return `Resumen «${r.titulo}» de El Santo Resumen.\n${texto.current}`;
+    const escrito = tintaEnTexto(leerTinta(datosMesa));
+    if (texto.current) return [`Resumen «${r.titulo}» de El Santo Resumen.\n${texto.current}`, escrito && `Lo escrito sobre la hoja:\n${escrito}`].filter(Boolean).join('\n\n');
     return FORMA[r.formato] === 'afuera' ? `Resumen «${r.titulo}» de El Santo Resumen, un ${nombre}: su texto no está en la mesa.` : '';
-  }), [registrar, r.titulo, r.formato, nombre]);
+  }), [registrar, r.titulo, r.formato, nombre, datosMesa]);
 
   // ---------- Following and being followed by how far down ----------
   const ultimo = useRef(mesa);

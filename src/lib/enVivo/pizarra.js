@@ -6,6 +6,8 @@
 //   trazo   { t, z, c, g, p: [x0, y0, x1, y1, ...] }     free hand
 //   rect, elipse, linea, flecha   { t, z, c, g, x1, y1, x2, y2 }
 //   texto   { t, z, c, x, y, s, tam }
+//   imagen  { t, z, c, x1, y1, x2, y2, archivo, de, nombre }   a picture someone put: its bytes go apart, through
+//           mesa.archivos (sesion.js), and only its id and who has it are here
 
 export const MAX_ELEMENTOS = 2000;
 export const MAX_PUNTOS = 1500;
@@ -15,7 +17,10 @@ export const GROSORES = [2, 4, 8];
 export const TAMANOS = [18, 28, 44];
 const LIMITE = 100_000;
 const FIGURAS = new Set(['rect', 'elipse', 'linea', 'flecha']);
-export const TIPOS = new Set(['trazo', 'texto', ...FIGURAS]);
+export const TIPOS = new Set(['trazo', 'texto', 'imagen', ...FIGURAS]);
+const ID_ARCHIVO = /^[0-9a-f]{16}$/;
+const ID_PAR = /^[\w-]{1,64}$/;
+export const MAX_NOMBRE_IMAGEN = 120;
 
 const nuevoId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(Math.max(v, -LIMITE), LIMITE) * 10) / 10 : null);
@@ -58,6 +63,12 @@ export function limpiar(id, v) {
   }
   const [x1, y1, x2, y2] = [num(v.x1), num(v.y1), num(v.x2), num(v.y2)];
   if ([x1, y1, x2, y2].includes(null)) return null;
+  if (v.t === 'imagen') {
+    // A picture always has its corners in order and some size.
+    if (typeof v.archivo !== 'string' || !ID_ARCHIVO.test(v.archivo) || typeof v.de !== 'string' || !ID_PAR.test(v.de)) return null;
+    if (x2 - x1 < 4 || y2 - y1 < 4) return null;
+    return { ...base, x1, y1, x2, y2, archivo: v.archivo, de: v.de, nombre: texto(v.nombre).trim().slice(0, MAX_NOMBRE_IMAGEN) };
+  }
   return { ...base, g: entero(v.g, GROSORES.length), x1, y1, x2, y2 };
 }
 
@@ -215,7 +226,7 @@ export function toca(el, x, y, radio) {
   return x >= bx - r && x <= bx + bw + r && y >= by - r && y <= by + bh + r;
 }
 
-const NOMBRES = { trazo: 'trazo', rect: 'rectángulo', elipse: 'elipse', linea: 'línea', flecha: 'flecha' };
+const NOMBRES = { trazo: 'trazo', rect: 'rectángulo', elipse: 'elipse', linea: 'línea', flecha: 'flecha', imagen: 'foto' };
 
 /** What the session's Consultron reads: the texts on the board and how many drawn things there are. */
 export function textoPizarra(elementos) {
@@ -294,7 +305,8 @@ export function borrarCerca(datos, x, y, radio, origen) {
   const cambios = [];
   let nuevos = 0;
   for (const el of leerElementos(datos)) {
-    if (!toca(el, x, y, radio)) continue;
+    // A picture is not rubbed out with what is drawn over it: it goes with Mover and Borrar.
+    if (el.t === 'imagen' || !toca(el, x, y, radio)) continue;
     const r = radio + (el.g != null ? GROSORES[el.g] / 2 : 0);
     if ((el.t === 'rect' || el.t === 'elipse') && !tocaElBorde(el, x, y, r)) continue;
     if (el.t !== 'flecha' && el.t !== 'texto') {
@@ -320,5 +332,18 @@ export function borrarCerca(datos, x, y, radio, origen) {
       for (const p of piezas) datos.set(clave(nuevoId()), { t: 'trazo', z: el.z, c: el.c, g: el.g, p: p.map((n) => Math.round(n * 10) / 10), ...(el.t !== 'trazo' || el.r ? { r: 1 } : {}) });
     }
   }, origen);
+  return true;
+}
+
+/** A picture's new size, from its top left corner to (x2, y2), keeping its shape. */
+export function cambiarTamano(datos, id, x2, origen) {
+  const el = limpiar(id, datos.get(clave(id)));
+  if (!el || el.t !== 'imagen') return false;
+  const proporcion = (el.y2 - el.y1) / (el.x2 - el.x1);
+  const ancho = Math.max(24, x2 - el.x1);
+  const { id: _fuera, ...v } = el;
+  const nuevo = { ...v, x2: el.x1 + ancho, y2: el.y1 + ancho * proporcion };
+  if (!limpiar(id, nuevo)) return false;
+  datos.doc.transact(() => datos.set(clave(id), nuevo), origen);
   return true;
 }

@@ -682,7 +682,7 @@ export default function Mesa({ sesion, codigo, estado, anfitrion, alSalir, alTer
           )}
         </Panel>
       )}
-      <input ref={archivo} type="file" accept="application/pdf,image/*" className="solo-lectores" tabIndex={-1} aria-hidden="true" onChange={elegirArchivo} />
+      <input ref={archivo} type="file" accept="application/pdf,image/*,text/html,.html,.htm" className="solo-lectores" tabIndex={-1} aria-hidden="true" onChange={elegirArchivo} />
 
       {panel === 'personas' && (
         <Panel id={`${id}-personas`} titulo="En la sesión" alCerrar={cerrarPanel} botones={botones}>

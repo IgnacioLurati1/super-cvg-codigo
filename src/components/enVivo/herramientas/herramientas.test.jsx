@@ -12,13 +12,24 @@ import Laboratorio from './Laboratorio';
 import Repaso from './Repaso';
 import Materia from './Materia';
 import Pizarra from './Pizarra';
-import { agregar } from '../../../lib/enVivo/pizarra';
+import { agregar, apilar, borrarCerca, cambiarTamano, leerElementos } from '../../../lib/enVivo/pizarra';
 import { armarMateria } from '../../../lib/enVivo/materiaMesa';
 import { cambiarMio, fijarUsuario, mioActual } from '../../../lib/mio';
 
 // The two tools of the table, on screen, in two sessions joined in memory: what one types, the other sees.
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+// jsdom's Blob has no arrayBuffer(); the browser's does.
+if (!Blob.prototype.arrayBuffer) {
+  Blob.prototype.arrayBuffer = function arrayBuffer() {
+    return new Promise((listo) => {
+      const lector = new FileReader();
+      lector.onload = () => listo(lector.result);
+      lector.readAsArrayBuffer(this);
+    });
+  };
+}
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -114,6 +125,37 @@ describe('herramientas de la mesa en pantalla', () => {
     expect(cajas[0].querySelectorAll('.vpiz-svg rect.vpiz-figura')).toHaveLength(1);
     expect(cajas[0].querySelector('.vpiz-svg [data-ajeno]')).toBeNull();
     expect(cajas[1].querySelectorAll('.vpiz-svg rect.vpiz-figura[data-ajeno]')).toHaveLength(1);
+  });
+
+  it('Pizarra: una foto que pone uno le llega al otro, detrás de lo dibujado, y la goma no la borra', async () => {
+    const urls = [];
+    URL.createObjectURL ??= (b) => {
+      urls.push(b);
+      return `blob:prueba/${urls.length}`;
+    };
+    URL.revokeObjectURL ??= () => {};
+    const { cajas, sesiones } = await dos(Pizarra);
+    const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0])], { type: 'image/png' });
+    const datos = sesiones[0].doc.getMap('h:p1');
+    await act(async () => agregar(datos, { t: 'rect', c: 0, g: 1, x1: 0, y1: 0, x2: 80, y2: 40 }, {}));
+    await act(async () => {
+      const archivo = sesiones[0].archivos.compartir(png, 'pizarron.png');
+      const id = agregar(datos, { t: 'imagen', c: 0, x1: 10, y1: 10, x2: 210, y2: 110, archivo, de: sesiones[0].yo.id, nombre: 'pizarron.png' }, {});
+      apilar(datos, id, false, {});
+    });
+    await esperar(400);
+    const foto = cajas[1].querySelector('.vpiz-svg image');
+    expect(foto?.getAttribute('href')).toMatch(/^blob:/);
+    // Behind the rectangle drawn before it.
+    const formas = [...cajas[1].querySelectorAll('.vpiz-svg g > image, .vpiz-svg g > rect.vpiz-figura')].map((n) => n.tagName);
+    expect(formas).toEqual(['image', 'rect']);
+    // The eraser over it rubs only what is drawn.
+    await act(async () => borrarCerca(datos, 180, 90, 20, {}));
+    expect(leerElementos(datos).map((el) => el.t)).toEqual(['imagen', 'rect']);
+    // A bigger picture keeps its shape.
+    const [el] = leerElementos(datos);
+    await act(async () => cambiarTamano(datos, el.id, 410, {}));
+    expect(leerElementos(datos)[0]).toMatchObject({ x1: 10, y1: 10, x2: 410, y2: 210 });
   });
 
   it('Pizarra: Mover elige lo que queda dentro del rectángulo hasta donde se soltó, aunque lo último no se haya dibujado', async () => {

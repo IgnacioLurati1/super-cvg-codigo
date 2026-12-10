@@ -6,6 +6,8 @@
 // color, the student's note and two dates. Of each bookmark, its page and when it was put. Never the text of the PDF:
 // the quote is read from the open file.
 
+import { sanearListaTinta } from './tinta';
+
 export const COLORES = ['amarillo', 'verde', 'celeste', 'rosa'];
 export const MAX_NOTA_RESALTADO = 2000;
 const MAX_DOCS = 1000;
@@ -107,8 +109,9 @@ function sanearLectura(l) {
   // Page 1 is where every file opens: it is not kept.
   const pagina = Number.isInteger(l.pagina) && l.pagina > 1 && l.pagina <= MAX_PAGINA ? l.pagina : null;
   const senaladores = sanearSenaladores(l.senaladores);
-  if (!pagina && !resaltados.length && !senaladores.length) return null;
-  return { pagina, resaltados: resaltados.sort(enOrden), senaladores };
+  const tinta = sanearListaTinta(l.tinta);
+  if (!pagina && !resaltados.length && !senaladores.length && !tinta.length) return null;
+  return { pagina, resaltados: resaltados.sort(enOrden), senaladores, ...(tinta.length ? { tinta } : {}) };
 }
 
 /** Everything that enters (mio.js) goes through here: only known keys, fields, types and sizes. */
@@ -123,6 +126,7 @@ export function sanearLecturas(x) {
   return salida;
 }
 
+/** What is kept of a file: { pagina, resaltados, senaladores, tinta? } (`tinta` only when something is written). */
 export const lecturaEn = (lecturas, doc) => lecturas?.[doc] ?? LECTURA_VACIA;
 
 /** Whether one more file fits. */

@@ -1,7 +1,8 @@
 import { cloneElement, memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as Y from 'yjs';
 import { caminoTrazo, COLORES, pizarraEnPng, punta } from './pizarraDibujo';
-import { agregar, apilar, apilarVarios, borrar, borrarCerca, caja, cambiarTexto, cambiarVarios, dentroDe, GROSORES, leerElementos, MAX_PUNTOS, MAX_TEXTO, moverVarios, TAMANOS, textoPizarra, toca } from '../../../lib/enVivo/pizarra';
+import { agregar, apilar, apilarVarios, borrar, borrarCerca, caja, cambiarTamano, cambiarTexto, cambiarVarios, dentroDe, GROSORES, leerElementos, MAX_NOMBRE_IMAGEN, MAX_PUNTOS, MAX_TEXTO, moverVarios, TAMANOS, textoPizarra, toca } from '../../../lib/enVivo/pizarra';
+import { fotoDe, imagenesDe, prepararFoto, useFotos } from './pizarraFotos';
 import { atajo } from '../../../lib/enVivo/menuContextual';
 import { useMenuContextual } from './MenuContextual';
 import { colorSeguro } from '../../../lib/enVivo/documento';
@@ -16,6 +17,8 @@ import './pizarra.css';
 // A text already written is written again where it is: touched with Texto, or chosen with Mover and then a double touch
 // or Enter. Mover chooses one thing by touching it, or several with a rectangle dragged on the paper (what stays whole
 // inside it) or with Shift; what is chosen moves, goes to the front or the back, changes color and is deleted together.
+// A picture (Foto, or pasted, or dropped on the paper) goes behind what is drawn; chosen alone, its corner changes its
+// size, and so do «Más grande» and «Más chica» of its menu.
 const HERRAMIENTAS = [
   ['lapiz', 'Lápiz', 'p'],
   ['linea', 'Línea', 'l'],
@@ -40,9 +43,19 @@ const DOBLE_MS = 400;
 
 // --- Drawing each element (the shapes are in pizarraDibujo.js, shared with the image that is kept).
 
-function forma(el, dx, dy) {
+function forma(el, dx, dy, foto) {
   const color = COLORES[el.c];
   const mov = dx || dy ? `translate(${dx} ${dy})` : undefined;
+  if (el.t === 'imagen') {
+    const [w, h] = [el.x2 - el.x1, el.y2 - el.y1];
+    if (foto?.url) return <image href={foto.url} x={el.x1} y={el.y1} width={w} height={h} preserveAspectRatio="none" transform={mov} />;
+    return (
+      <g className="vpiz-foto-espera" transform={mov}>
+        <rect x={el.x1} y={el.y1} width={w} height={h} rx="6" />
+        <text x={el.x1 + w / 2} y={el.y1 + h / 2} textAnchor="middle" dominantBaseline="middle">{foto?.error ? 'No llegó la foto' : 'Trayendo la foto'}</text>
+      </g>
+    );
+  }
   if (el.t === 'trazo' && el.r) return <polyline points={el.p.join(' ')} className="vpiz-figura" style={{ stroke: color, strokeWidth: GROSORES[el.g] }} transform={mov} />;
   if (el.t === 'trazo') return <path d={caminoTrazo(el)} style={{ fill: color }} transform={mov} />;
   if (el.t === 'texto') {
@@ -69,8 +82,8 @@ function forma(el, dx, dy) {
 }
 
 // `ajeno`: drawn by someone else while this board was open. With «Sensible a la luz» it fades in (styles/luz.css).
-const Elemento = memo(function Elemento({ el, dx = 0, dy = 0, ajeno = false }) {
-  const f = forma(el, dx, dy);
+const Elemento = memo(function Elemento({ el, dx = 0, dy = 0, ajeno = false, foto = null }) {
+  const f = forma(el, dx, dy, foto);
   // On the element itself, not in a group around it: the board and its tests read its shapes as they are.
   return ajeno ? cloneElement(f, { "data-ajeno": "" }) : f;
 });
@@ -100,6 +113,11 @@ export default function Pizarra({ mesa }) {
     return () => datos.unobserve(alCambiar);
   }, [datos, ajenos]);
   const ayuda = useId();
+  const fotos = useFotos(mesa.archivos, elementos);
+  const fotosRef = useRef(fotos);
+  useEffect(() => {
+    fotosRef.current = fotos;
+  }, [fotos]);
 
   const [herramienta, setHerramienta] = useState('lapiz');
   const usaTamano = herramienta === 'texto';
@@ -115,6 +133,9 @@ export default function Pizarra({ mesa }) {
   // What Mover chose: their ids, each shown with a frame; and the rectangle being dragged to choose (only here).
   const [elegidos, setElegidos] = useState([]);
   const [rectangulo, setRectangulo] = useState(null);
+  // A picture whose corner is being dragged: { id, x2 }.
+  const [tamano, setTamano] = useState(null);
+  const campoFoto = useRef(null);
   const ultimoToque = useRef({ id: null, t: 0 });
   const editado = escribiendo?.id ?? null;
   // What Mover chose, while it is there and nobody writes it.
@@ -155,7 +176,7 @@ export default function Pizarra({ mesa }) {
   const hayAlgo = elementos.length > 0;
   useEffect(() => (hayAlgo ? paraGuardar(() => {
     const titulo = pestanas(mesa.doc).find((p) => p.id === mesa.id)?.titulo ?? 'Pizarra';
-    return pizarraEnPng(leerElementos(datos), hoja.current ?? document.body, nombreArchivo(titulo, 'png'));
+    return imagenesDe(fotosRef.current).then((imagenes) => pizarraEnPng(leerElementos(datos), hoja.current ?? document.body, nombreArchivo(titulo, 'png'), imagenes));
   }) : undefined), [hayAlgo, paraGuardar, datos, mesa.doc, mesa.id]);
 
   // --- The view: the middle of the sheet and the zoom, the same on any screen.
@@ -283,6 +304,10 @@ export default function Pizarra({ mesa }) {
     } else if (herramienta === 'goma') {
       gesto.current = { tipo: 'goma', x: wx, y: wy };
       borrarEn(wx, wy);
+    } else if (herramienta === 'mover' && elegidoEl?.t === 'imagen' && Math.hypot(wx - elegidoEl.x2, wy - elegidoEl.y2) <= 14 / camRef.current.z) {
+      // The corner of the picture chosen: its size.
+      gesto.current = { tipo: 'tamano', id: elegidoEl.id, x2: elegidoEl.x2 };
+      setTamano({ id: elegidoEl.id, x2: elegidoEl.x2 });
     } else if (herramienta === 'mover') {
       const tocado = tocadoEn(wx, wy);
       const antes = ultimoToque.current;
@@ -362,6 +387,9 @@ export default function Pizarra({ mesa }) {
     } else if (g.tipo === 'rectangulo') {
       Object.assign(g, { x2: wx, y2: wy });
       setRectangulo((r) => r && { ...r, x2: wx, y2: wy });
+    } else if (g.tipo === 'tamano') {
+      g.x2 = wx;
+      setTamano((t) => t && { ...t, x2: wx });
     }
   };
 
@@ -385,7 +413,10 @@ export default function Pizarra({ mesa }) {
     } else if (g?.tipo === 'rectangulo' && rectangulo) {
       const adentro = dentroDe(elementos, rectangulo.x1, rectangulo.y1, g.x2 ?? rectangulo.x2, g.y2 ?? rectangulo.y2).map((el) => el.id);
       setElegidos(g.sumar ? [...new Set([...g.antes, ...adentro])] : adentro);
+    } else if (g?.tipo === 'tamano') {
+      cambiarTamano(datos, g.id, g.x2, origen);
     }
+    setTamano(null);
     setEnCurso(null);
     setArrastre(null);
     setRectangulo(null);
@@ -490,6 +521,10 @@ export default function Pizarra({ mesa }) {
       }
       if (tocado) {
         if (tocado.t === 'texto') entradas.push({ etiqueta: 'Editar texto', hacer: () => editarTexto(tocado) });
+        if (tocado.t === 'imagen') {
+          const escalar = (k) => cambiarTamano(datos, tocado.id, tocado.x1 + (tocado.x2 - tocado.x1) * k, origen);
+          entradas.push({ etiqueta: 'Más grande', hacer: () => escalar(1.25) }, { etiqueta: 'Más chica', hacer: () => escalar(0.8) });
+        }
         entradas.push(
           { etiqueta: 'Borrar', atajo: herramienta === 'mover' ? 'Supr' : undefined, hacer: () => borrar(datos, [tocado.id], origen) },
           { etiqueta: 'Traer al frente', hacer: () => apilar(datos, tocado.id, true, origen) },
@@ -535,6 +570,47 @@ export default function Pizarra({ mesa }) {
     }
   };
 
+  // A picture of the computer, pasted or dropped: it goes to everyone, behind what is drawn, chosen to move it.
+  const ponerFoto = async (archivo, donde = null) => {
+    try {
+      const { blob, ancho, alto } = await prepararFoto(archivo);
+      const { w, h } = medida();
+      const c = camRef.current;
+      const anchoFoto = Math.min(ancho, (w * 0.5) / c.z);
+      const altoFoto = (anchoFoto * alto) / ancho;
+      const [cx, cy] = donde ?? [c.x + w / 2 / c.z, c.y + Math.max(h - reservaAbajo(), h / 2) / 2 / c.z];
+      const nombre = String(archivo.name || 'Foto').slice(0, MAX_NOMBRE_IMAGEN);
+      const id = mesa.archivos.compartir(blob, nombre);
+      let nueva = null;
+      datos.doc.transact(() => {
+        nueva = agregar(datos, { t: 'imagen', c: 0, x1: cx - anchoFoto / 2, y1: cy - altoFoto / 2, x2: cx + anchoFoto / 2, y2: cy + altoFoto / 2, archivo: id, de: mesa.yo.id, nombre }, origen);
+        if (nueva) apilar(datos, nueva, false, origen);
+      }, origen);
+      if (!nueva) {
+        avisar('La pizarra está llena. Borrá algo para poner la foto.', 'error');
+        return;
+      }
+      setHerramienta('mover');
+      setElegidos([nueva]);
+      hoja.current?.focus();
+    } catch (err) {
+      avisar(err?.conocido ? err.message : 'No se pudo poner la foto.', 'error');
+    }
+  };
+  const alSoltarArchivo = (e) => {
+    const f = fotoDe(e.dataTransfer?.files);
+    if (!f) return;
+    e.preventDefault();
+    ponerFoto(f, aMundo(e.clientX, e.clientY));
+  };
+  const alPegar = (e) => {
+    if (e.target !== hoja.current) return;
+    const f = fotoDe(e.clipboardData?.files);
+    if (!f) return;
+    e.preventDefault();
+    ponerFoto(f);
+  };
+
   const vaciar = async () => {
     const ok = await confirmar({ titulo: '¿Vaciar la pizarra?', texto: 'Se borra para todos los de la sesión.', boton: 'Vaciar' });
     if (ok) borrar(datos, elementos.map((el) => el.id), origen);
@@ -555,14 +631,26 @@ export default function Pizarra({ mesa }) {
     c.focus();
     c.setSelectionRange(c.value.length, c.value.length);
   };
-  const dibujos = useMemo(() => elementos.filter((el) => el.id !== editado).map((el) => <Elemento key={el.id} el={el} ajeno={ajenos.has(el.id)} />), [elementos, editado, ajenos]);
+  // A picture being made bigger or smaller is drawn at its new size, its shape kept.
+  const conTamano = (el) => {
+    if (el.id !== tamano?.id) return el;
+    const ancho = Math.max(24, tamano.x2 - el.x1);
+    return { ...el, x2: el.x1 + ancho, y2: el.y1 + (ancho * (el.y2 - el.y1)) / (el.x2 - el.x1) };
+  };
+  const fotoDel = (el) => (el.t === 'imagen' ? fotos.get(el.archivo) ?? null : null);
+  const dibujos = useMemo(
+    () => elementos.filter((el) => el.id !== editado).map((el) => <Elemento key={el.id} el={el} ajeno={ajenos.has(el.id)} foto={el.t === 'imagen' ? fotos.get(el.archivo) ?? null : null} />),
+    [elementos, editado, ajenos, fotos],
+  );
   const arrastrados = new Set(arrastre?.ids ?? []);
   const marcosElegidos = elegidosEl.map((el) => {
-    const [x, y, w, h] = caja(el);
+    const [x, y, w, h] = caja(conTamano(el));
     const m = 6 / cam.z + (el.g != null ? GROSORES[el.g] / 2 : 0);
     const d = arrastrados.has(el.id) ? arrastre : { dx: 0, dy: 0 };
     return <rect key={el.id} className="vpiz-elegido" x={x - m + d.dx} y={y - m + d.dy} width={w + 2 * m} height={h + 2 * m} rx={4 / cam.z} />;
   });
+  // The corner that changes the size of a picture chosen alone.
+  const tirador = elegidoEl?.t === 'imagen' && !arrastre ? conTamano(elegidoEl) : null;
   const patron = `vpiz-cuadros-${ayuda.replace(/:/g, '')}`;
 
   return (
@@ -584,6 +672,20 @@ export default function Pizarra({ mesa }) {
               <span style={{ '--g': `${[3, 6, 10][i]}px` }} aria-hidden="true" />
             </button>
           ))}
+        </div>
+        <div className="vh-grupo">
+          <Boton icono="foto" onClick={() => campoFoto.current?.click()}>Poner una foto</Boton>
+          <input
+            ref={campoFoto}
+            type="file"
+            hidden
+            accept="image/png,image/jpeg,image/gif,image/webp"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) ponerFoto(f);
+            }}
+          />
         </div>
         <div className="vh-grupo">
           <Boton icono="deshacer" disabled={!pilas.atras} onClick={atras}>Deshacer</Boton>
@@ -613,9 +715,14 @@ export default function Pizarra({ mesa }) {
         onPointerCancel={alSoltar}
         onPointerLeave={() => marcar(null)}
         onKeyDown={alTeclear}
+        onPaste={alPegar}
+        onDragOver={(e) => {
+          if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault();
+        }}
+        onDrop={alSoltarArchivo}
       >
         <p id={ayuda} className="solo-lectores">
-          Flechas para moverte, más y menos para acercar. Con Mover, arrastrar sobre el papel elige lo que queda adentro, Mayúscula suma o saca uno y Control A elige todo. Enter escribe de nuevo el texto elegido, Suprimir borra lo elegido y Escape lo suelta. {textoPizarra(elementos) || 'Está vacía.'}
+          Flechas para moverte, más y menos para acercar. Una foto se pega con Control V o se suelta sobre la pizarra. Con Mover, arrastrar sobre el papel elige lo que queda adentro, Mayúscula suma o saca uno y Control A elige todo. Enter escribe de nuevo el texto elegido, Suprimir borra lo elegido y Escape lo suelta. {textoPizarra(elementos) || 'Está vacía.'}
         </p>
         <svg className="vpiz-svg" aria-hidden="true">
           <defs>
@@ -625,8 +732,11 @@ export default function Pizarra({ mesa }) {
           </defs>
           <rect width="100%" height="100%" style={{ fill: `url(#${patron})` }} />
           <g transform={`scale(${cam.z}) translate(${-cam.x} ${-cam.y})`}>
-            {arrastre ? elementos.map((el) => <Elemento key={el.id} el={el} ajeno={ajenos.has(el.id)} dx={arrastrados.has(el.id) ? arrastre.dx : 0} dy={arrastrados.has(el.id) ? arrastre.dy : 0} />) : dibujos}
+            {arrastre || tamano
+              ? elementos.map((el) => <Elemento key={el.id} el={conTamano(el)} foto={fotoDel(el)} ajeno={ajenos.has(el.id)} dx={arrastrados.has(el.id) ? arrastre.dx : 0} dy={arrastrados.has(el.id) ? arrastre.dy : 0} />)
+              : dibujos}
             {marcosElegidos}
+            {tirador && <rect className="vpiz-tirador" x={tirador.x2 - 7 / cam.z} y={tirador.y2 - 7 / cam.z} width={14 / cam.z} height={14 / cam.z} rx={3 / cam.z} />}
             {rectangulo && (
               <rect
                 className="vpiz-rectangulo"

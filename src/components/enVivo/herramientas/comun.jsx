@@ -216,6 +216,7 @@ const DIBUJOS = {
   mano: <path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v6M17 10a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4 14.5a1.5 1.5 0 0 1 2.4-1.8L8 14.5" />,
   mover: <path d="M5 3l6 16 2.5-6.5L20 10z" />,
   centrar: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6" />,
+  foto: <path d="M4 6h16v12H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01" />,
   mas: <path d="M12 5v14M5 12h14" />,
   menos: <path d="M5 12h14" />,
   bloque: <rect x="3" y="7" width="18" height="10" rx="1" />,

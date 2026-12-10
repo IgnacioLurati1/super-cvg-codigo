@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { colorSeguro, leerMarca, leerVista, mismaVista } from '../../../../lib/enVivo/apunte';
 import { leerMarcas, marcasEnTexto } from '../../../../lib/enVivo/marcasApunte';
+import { borrarTintaEnMesa, firmaDeTinta, leerTinta, ponerTintaEnMesa } from '../../../../lib/enVivo/tintaMesa';
+import { tintaEnTexto } from '../../../../lib/tinta';
 import { lecturaDeLaMesa, notasDeLaMesa } from '../../../../lib/enVivo/notasDeLaMesa';
 import VisorPdf from '../../../VisorPdf';
 import { paginaEn } from '../../../lector/geometria';
@@ -46,6 +48,14 @@ export function usePdfDeLaMesa(mesa, { nombre, resumen = false }) {
   const claveLectura = JSON.stringify(lecturaNueva);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lectura = useMemo(() => lecturaNueva, [claveLectura]);
+  // What the table writes and draws over the pages («Escribir» of the reader, tintaMesa.js), the same while unchanged.
+  const tintaNueva = leerTinta(datos);
+  const firmaTinta = firmaDeTinta(tintaNueva);
+  const tinta = useMemo(
+    () => ({ lista: tintaNueva, poner: (t) => ponerTintaEnMesa(doc, datos, t), borrar: (ids) => borrarTintaEnMesa(doc, datos, ids) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [firmaTinta, doc, datos],
+  );
 
   // ---------- Following: where this one is, and gliding to whoever is followed ----------
   const guiaNueva = leerVista(mesa.vista);
@@ -91,7 +101,10 @@ export function usePdfDeLaMesa(mesa, { nombre, resumen = false }) {
     };
   }, [lector, paginaVista, nombre, resumen]);
   const registrar = mesa.paraConsultron;
-  useEffect(() => registrar(() => [textoPaginas.current, marcasEnTexto(leerMarcas(ultimo.current.datos))].filter(Boolean).join('\n\n')), [registrar]);
+  useEffect(() => registrar(() => {
+    const escrito = tintaEnTexto(leerTinta(ultimo.current.datos));
+    return [textoPaginas.current, marcasEnTexto(leerMarcas(ultimo.current.datos)), escrito && `Lo escrito sobre las páginas:\n${escrito}`].filter(Boolean).join('\n\n');
+  }), [registrar]);
 
   // ---------- A zone of a page, for what has no text to select ----------
   const [conZona, setConZona] = useState(false);
@@ -198,6 +211,7 @@ export function usePdfDeLaMesa(mesa, { nombre, resumen = false }) {
   const compartido = useMemo(() => ({
     notas,
     lectura,
+    tinta,
     color: colorSeguro(yo.color) ?? SIN_COLOR,
     guia,
     mover,
@@ -211,7 +225,7 @@ export function usePdfDeLaMesa(mesa, { nombre, resumen = false }) {
       </button>
     ),
     alAbrir,
-  }), [notas, lectura, yo.color, guia, mover, soltar, desplazar, capa, conZona, alAbrir]);
+  }), [notas, lectura, tinta, yo.color, guia, mover, soltar, desplazar, capa, conZona, alAbrir]);
 
   const alMoverPuntero = (e) => {
     if (e.pointerType === 'touch') return;

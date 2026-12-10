@@ -34,7 +34,12 @@ export function punta(x1, y1, x2, y2, g) {
   return `M${a(0.45)} L${x2},${y2} L${a(-0.45)}`;
 }
 
-function dibujar(ctx, el, color, fuente) {
+function dibujar(ctx, el, color, fuente, imagenes) {
+  if (el.t === 'imagen') {
+    const img = imagenes?.get(el.archivo);
+    if (img) ctx.drawImage(img, el.x1, el.y1, el.x2 - el.x1, el.y2 - el.y1);
+    return;
+  }
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
   if (el.t === 'trazo' && el.r) {
@@ -79,9 +84,10 @@ function dibujar(ctx, el, color, fuente) {
 
 /**
  * The Pizarra as a PNG for «Guardar en lo mío»: every element on the sheet's color (the theme's), cut to what is drawn
- * with a margin. `dentro` is an element of the tool, to read the theme. null when the sheet is empty.
+ * with a margin. `dentro` is an element of the tool, to read the theme. null when the sheet is empty. `imagenes`: the
+ * pictures that arrived (pizarraFotos.js), by their file; one that didn't is left out.
  */
-export async function pizarraEnPng(elementos, dentro, nombre) {
+export async function pizarraEnPng(elementos, dentro, nombre, imagenes = null) {
   const m = marco(elementos.map((el) => {
     const [x, y, w, h] = caja(el);
     const borde = el.g != null ? GROSORES[el.g] * 2 : 4;
@@ -97,6 +103,6 @@ export async function pizarraEnPng(elementos, dentro, nombre) {
   ctx.fillRect(0, 0, m.ancho, m.alto);
   ctx.scale(m.k, m.k);
   ctx.translate(-m.x, -m.y);
-  elementos.forEach((el) => dibujar(ctx, el, tema.colores[el.c] ?? tema.colores[0], tema.fuente));
+  elementos.forEach((el) => dibujar(ctx, el, tema.colores[el.c] ?? tema.colores[0], tema.fuente, imagenes));
   return { nombre, archivo: await aPng(lienzo) };
 }

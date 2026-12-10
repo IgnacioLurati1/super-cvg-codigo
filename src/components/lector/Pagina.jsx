@@ -4,6 +4,7 @@ import { piezaEn } from '../../lib/lectura';
 import { esSinDatos } from '../../lib/pdfPartes';
 import { cubre, densidadDe, juntarCajas, regionVisible } from './geometria';
 import { Cinta } from './Senaladores';
+import { TintaDePagina } from './Tinta';
 
 // Taller than this the canvas of a page is drawn with less detail: phones refuse bigger ones.
 const MAX_PIXELES = 16_000_000;
@@ -369,7 +370,7 @@ function Dibujo({ pdf, numero, escala, cola = SIN_COLA, obtenerTexto, registrar,
 
 /** One page of the reader, in its place: the paper, the student's highlights and bookmark and, near the view, its
  * drawing. */
-function Pagina({ numero, total, top, left, ancho, alto, escala, cerca, resaltados, abierto, destello, senalada = false, ...dibujo }) {
+function Pagina({ numero, total, top, left, ancho, alto, escala, cerca, resaltados, tinta = null, abierto, destello, senalada = false, ...dibujo }) {
   return (
     <div
       className="lector__pagina"
@@ -391,6 +392,7 @@ function Pagina({ numero, total, top, left, ancho, alto, escala, cerca, resaltad
           )))}
         </div>
       )}
+      <TintaDePagina items={tinta} ancho={ancho} alto={alto} />
     </div>
   );
 }
