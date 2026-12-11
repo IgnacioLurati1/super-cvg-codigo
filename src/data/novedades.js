@@ -76,7 +76,10 @@ export const NOVEDADES = [
         texto: 'En el celu, la facu y el cuaderno de la portada quedan quietos y gastan mucho menos batería. El cuaderno se sigue girando con el dedo.',
       },
     ],
-    arreglos: ['Al marcar en un PDF un texto de varios renglones, la última palabra de un renglón ya no sale pegada a la primera del siguiente.'],
+    arreglos: [
+      'Al marcar en un PDF un texto de varios renglones, la última palabra de un renglón ya no sale pegada a la primera del siguiente.',
+      'En Organizar comisiones, si Sysacad no trajo qué podés cursar, ya no dice que filtró por eso y te muestra cómo traerlo.',
+    ],
   },
   {
     fecha: '2026-12-10',

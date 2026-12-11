@@ -12,6 +12,7 @@ import { elegirComisionDe, elegirComisionDeExtra, guardarArmador, guardarClasesA
 import { cargarHorarios } from '../lib/horarioDatos';
 import { tituloDe, useSeo } from '../lib/seo';
 import { useCarreraDeSysacad } from '../lib/useCarreraDeSysacad';
+import { SYSACAD } from '../lib/sysacad';
 import { useConsulta } from '../lib/useConsulta';
 import './panel.css';
 import './organizar.css';
@@ -100,7 +101,7 @@ const FICHAS = 6;
 const sinTildes = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 
 /** The subjects to pick: a search, what was picked on top, and each year folded unless it's short or has some picked. */
-function ElegirMaterias({ grupos, elegidas, onCambiar, conSysacad, todas, onTodas, ocultas }) {
+function ElegirMaterias({ grupos, elegidas, onCambiar, conSysacad, sabeCursar, todas, onTodas, ocultas }) {
   const id = useId();
   const [busqueda, setBusqueda] = useState('');
   // Each year stays as the student left it: taking out its last picked one doesn't fold it under their finger.
@@ -123,7 +124,7 @@ function ElegirMaterias({ grupos, elegidas, onCambiar, conSysacad, todas, onToda
         {conSysacad && (
           <label className="organizar-interruptor">
             <input type="checkbox" role="switch" className="interruptor" checked={todas} onChange={(e) => onTodas(e.target.checked)} />
-            <span>Mostrar las que según Sysacad no podés cursar{ocultas ? ` (${ocultas})` : ''}</span>
+            <span>{sabeCursar ? 'Mostrar las que según Sysacad no podés cursar' : 'Mostrar las que ya cursaste o estás cursando'}{ocultas ? ` (${ocultas})` : ''}</span>
           </label>
         )}
       </div>
@@ -247,6 +248,8 @@ export default function Organizar() {
   const navegar = useNavigate();
   const { confirmar, avisar } = useUI();
   const carreraSysacad = useCarreraDeSysacad();
+  // Whether the copy of Sysacad says what can be started («Correlatividad para cursar»), not only what is passed.
+  const sabeCursar = Boolean(carreraSysacad?.tiene?.cursar);
   const guardado = mio.horario?.armador ?? null;
   const armador = guardado ?? POR_DEFECTO;
   const [todas, setTodas] = useState(false);
@@ -461,11 +464,20 @@ export default function Organizar() {
             {paso === 1 && (
               <>
                 <h2 id="organizar-paso-titulo" ref={tituloPaso} tabIndex={-1} className="organizar-paso__titulo">¿Qué querés cursar?</h2>
-                <p className="organizar-paso__ayuda">{carreraSysacad ? 'Según Sysacad, estas son las que podés cursar.' : 'Con Sysacad Lindo conectado, acá aparecen solo las que podés cursar.'}</p>
+                {!carreraSysacad && <p className="organizar-paso__ayuda">Con Sysacad Lindo conectado, acá aparecen solo las que podés cursar.</p>}
+                {sabeCursar && <p className="organizar-paso__ayuda">Según Sysacad, estas son las que podés cursar.</p>}
+                {carreraSysacad && !sabeCursar && (
+                  // Without «Correlatividad para cursar», Sysacad only says what is already passed or being taken.
+                  <div className="organizar-paso__ayuda organizar-paso__sysacad">
+                    <p>Sacamos las que ya cursaste o estás cursando. Para ver solo las que podés cursar, abrí Correlatividad para cursar en Sysacad.</p>
+                    <a className="boton boton--chico" href={SYSACAD} target="_blank" rel="noopener noreferrer">Abrir Sysacad<span className="solo-lectores">, se abre en otra pestaña</span></a>
+                  </div>
+                )}
                 <ElegirMaterias
                   grupos={grupos}
                   elegidas={elegidas}
                   conSysacad={Boolean(carreraSysacad)}
+                  sabeCursar={sabeCursar}
                   todas={todas}
                   onTodas={setTodas}
                   ocultas={ocultas}
