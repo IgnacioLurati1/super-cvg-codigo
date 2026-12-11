@@ -4,10 +4,80 @@
 // Older updates keep `cambios` ([kind, text]), shown the same way. In the student's words: nothing technical.
 
 // PENDING PUBLICATION, without a date and not shown: on publishing, it goes into NOVEDADES with that day's date.
-export const PENDIENTES = [
-];
+export const PENDIENTES = [];
 
 export const NOVEDADES = [
+  {
+    fecha: '2026-12-11',
+    titulo: 'Tarjetas y mejor cursada',
+    funciones: [
+      {
+        tipo: 'nuevo',
+        nombre: 'Tarjetas que arma Consultron',
+        texto: 'En Repaso elegís una unidad o un PDF y Consultron te propone tarjetas. Las revisás y guardás las que te sirven.',
+        puntos: [
+          'Cada una dice de qué página sale.',
+          'En el lector de PDF, marcá un texto y tocá «Tarjeta». Lo que marques después va a la respuesta, o escribila vos.',
+          'La tarjeta se arma y se guarda sin salir del PDF.',
+          'Con «Recortar para una tarjeta», un pedazo de la página va como imagen.',
+        ],
+      },
+      {
+        tipo: 'mejora',
+        nombre: 'Tarjetas de Repaso con más cosas',
+        texto: 'Una tarjeta ahora puede llevar fórmulas, código y una imagen, en la pregunta o en la respuesta.',
+        puntos: [
+          'Las fórmulas van entre signos $, como $x^2$.',
+          'El código se prueba con «Probar en el Laboratorio».',
+          'Si la tarjeta sale de un apunte, «Ver en el apunte» lo abre en su página.',
+          'En el Escáner, «Hacer tarjeta» pone la foto en una tarjeta nueva.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Escribir la respuesta en Repaso',
+        texto: 'En una ronda podés escribir la respuesta antes de dar vuelta la tarjeta. Consultron te dice qué dijiste bien y qué te faltó.',
+        puntos: [
+          'Tocá «Corregir» o Ctrl+Enter.',
+          'Te deja marcado cómo te fue, pero elegís vos.',
+          'Con Gemini, cada corrección usa una de tus preguntas del día.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Organizar comisiones',
+        texto: 'Elegís qué querés cursar y cuándo podés ir, y te armamos las comisiones que mejor te quedan. Está en Tu horario, en «Mejor cursada».',
+        puntos: [
+          'Paso a paso, con buscador para las listas largas.',
+          'Turnos en los que podés, juntos o uno solo, y días que no querés ir.',
+          'Lo más pegado posible o menos días en la facu.',
+          'Si una comisión no te sirve, la sacás con su motivo y se reorganiza sin ella.',
+          'Con Sysacad Lindo conectado, aparecen solo las materias que podés cursar.',
+          'La opción que te gusta pasa entera a Tu horario.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Electivas que te entran',
+        texto: 'En Tu horario, las electivas que no chocan con tu semana, con su comisión. Las sumás de un toque.',
+      },
+      {
+        tipo: 'mejora',
+        nombre: 'Bajar e imprimir con lo escrito',
+        texto: 'Lo que escribiste sobre un PDF sale en la copia que bajás y en la impresión. El archivo original no cambia.',
+        puntos: [
+          'En el lector, tocá «Bajar con lo escrito». En el celu está en «Más herramientas».',
+          'En la copia, los textos salen en letra de imprenta y se pueden buscar.',
+        ],
+      },
+      {
+        tipo: 'mejora',
+        nombre: 'Portada más liviana en el celu',
+        texto: 'En el celu, la facu y el cuaderno de la portada quedan quietos y gastan mucho menos batería. El cuaderno se sigue girando con el dedo.',
+      },
+    ],
+    arreglos: ['Al marcar en un PDF un texto de varios renglones, la última palabra de un renglón ya no sale pegada a la primera del siguiente.'],
+  },
   {
     fecha: '2026-12-10',
     titulo: 'Escribir sobre los apuntes',

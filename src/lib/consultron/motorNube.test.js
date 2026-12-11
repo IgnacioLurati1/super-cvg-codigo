@@ -139,6 +139,45 @@ describe('Consultron con «Usar Gemini»', () => {
   });
 });
 
+describe('datos aparte de la charla (la corrección de Repaso)', () => {
+  const pedido = [{ role: 'system', content: 'Corregí.' }, { role: 'user', content: 'Respuesta del alumno: algo' }];
+  const esquema = { type: 'object', properties: { idea1: { type: 'string' } } };
+
+  it('un pedido a Gemini, sin entrar en la charla', async () => {
+    const cuerpos = respuestas('{"idea1": "si"}');
+    const m = await motor();
+    const r = await m.datosAparte(pedido, esquema);
+    expect(r).toMatchObject({ json: '{"idea1": "si"}', quien: 'gemini', nube: true });
+    expect(cuerpos).toHaveLength(1);
+    expect(cuerpos[0].mensajes.at(-1).texto).toContain(JSON.stringify(esquema));
+    expect(m.useConsultron).toBeTypeOf('function');
+  });
+
+  it('si Gemini no contesta y la compu no corre el modelo, no da datos y dice qué pasó con la compu', async () => {
+    respuestas(null);
+    const m = await motor();
+    const r = await m.datosAparte(pedido, esquema);
+    expect(r).toMatchObject({ json: null, quien: null, nube: true, fase: 'no-puede' });
+  });
+
+  it('frenado, no espera a nadie', async () => {
+    respuestas('{"idea1": "si"}');
+    const m = await motor();
+    const control = new AbortController();
+    control.abort();
+    expect((await m.datosAparte(pedido, esquema, { senal: control.signal })).json).toBe(null);
+  });
+
+  it('sin «Usar Gemini», no sale a la red', async () => {
+    const cuerpos = respuestas('{"idea1": "si"}');
+    vi.resetModules();
+    const m = await import('./motor');
+    const r = await m.datosAparte(pedido, esquema);
+    expect(cuerpos).toHaveLength(0);
+    expect(r).toMatchObject({ json: null, nube: false });
+  });
+});
+
 describe('soloJson', () => {
   it('solo un objeto o una lista', async () => {
     const { soloJson } = await motor();

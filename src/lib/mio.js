@@ -126,6 +126,33 @@ function sanearExtra(x) {
   return { id: x.id, materia, comision: esComision(x.comision) ? x.comision : null, aulas: sanearAulas(x.aulas) };
 }
 
+// What the student chose in «Organizar comisiones» (armador.js), to find it again: the subjects (official names of the
+// schedules), the shifts and days, the order, the commissions fixed and the ones thrown out with why. Null: never used.
+const TURNOS_ARMADOR = ['Mañana', 'Tarde', 'Noche'];
+const MOTIVOS_ARMADOR = ['hora', 'docente', 'otro'];
+const MAX_EN_ARMADOR = 30;
+const MAX_DESCARTADAS = 200;
+function sanearArmador(a) {
+  if (!a || typeof a !== 'object') return null;
+  const nombre = (m) => texto(m, MAX_MATERIA).trim();
+  const materias = [...new Set((Array.isArray(a.materias) ? a.materias : []).map(nombre).filter(Boolean))].slice(0, MAX_EN_ARMADOR);
+  const turnos = TURNOS_ARMADOR.filter((t) => Array.isArray(a.turnos) && a.turnos.includes(t));
+  const diasLibres = [...new Set((Array.isArray(a.diasLibres) ? a.diasLibres : []).filter(esDia))].sort();
+  const fijas = {};
+  for (const [m, c] of Object.entries(a.fijas && typeof a.fijas === 'object' && !Array.isArray(a.fijas) ? a.fijas : {}).slice(0, MAX_EN_ARMADOR)) {
+    if (nombre(m) && esComision(c)) fijas[nombre(m)] = c;
+  }
+  const descartadas = [];
+  for (const d of Array.isArray(a.descartadas) ? a.descartadas : []) {
+    if (!d || !nombre(d.materia) || !esComision(d.codigo)) continue;
+    if (descartadas.some((x) => x.materia === nombre(d.materia) && x.codigo === d.codigo)) continue;
+    descartadas.push({ materia: nombre(d.materia), codigo: d.codigo, motivo: MOTIVOS_ARMADOR.includes(d.motivo) ? d.motivo : 'otro' });
+    if (descartadas.length >= MAX_DESCARTADAS) break;
+  }
+  const carrera = typeof a.carrera === 'string' && /^[OQSVK]$/.test(a.carrera) ? a.carrera : null;
+  return { carrera, materias, turnos: turnos.length ? turnos : TURNOS_ARMADOR, diasLibres, orden: a.orden === 'dias' ? 'dias' : 'pegado', fijas, descartadas };
+}
+
 // The classes the student added one by one (`clases`) are no more: a subject's classes are changed by hand instead.
 function sanearHorario(h) {
   if (!h || typeof h !== 'object') return { extras: [], aMano: { cursos: {}, extras: {} } };
@@ -134,7 +161,8 @@ function sanearHorario(h) {
     if (x && !extras.some((y) => y.id === x.id || y.materia === x.materia)) extras.push(x);
   }
   const suyas = extras.slice(0, MAX_EXTRAS);
-  return { extras: suyas, aMano: sanearAMano(h.aMano, suyas) };
+  const armador = sanearArmador(h.armador);
+  return { extras: suyas, aMano: sanearAMano(h.aMano, suyas), ...(armador ? { armador } : {}) };
 }
 
 /** A campus course the student said has no Classroom: its course is not looked for by the name again. */
@@ -461,6 +489,14 @@ export function guardarClasesAMano(tipo, id, clases) {
 
 export const MAX_MATERIAS_DE_LA_FACULTAD = MAX_EXTRAS;
 
+/** What the student chose in «Organizar comisiones», whole. False if it could not be saved. */
+export function guardarArmador(armador) {
+  const mio = leer();
+  const limpio = sanearArmador(armador);
+  if (!limpio) return false;
+  return escribir({ ...mio, horario: { ...(mio.horario ?? HORARIO_VACIO), armador: limpio } });
+}
+
 const cambiarExtras = (cambio) => {
   const mio = leer();
   const horario = mio.horario ?? HORARIO_VACIO;
@@ -470,8 +506,9 @@ const cambiarExtras = (cambio) => {
 /** A subject of the faculty's schedules without a campus course, with its commission (or null). Returns its id, or
  * false if it was already there, the list is full or it could not be saved. */
 export function sumarMateriaDeLaFacultad(materia, comision) {
-  const extra = sanearExtra({ id: Date.now(), materia, comision, aulas: {} });
   const ya = leer().horario?.extras ?? [];
+  // Several in the same millisecond («Usar esta opción» of Organizar comisiones) each get their own number.
+  const extra = sanearExtra({ id: Math.max(Date.now(), ...ya.map((x) => x.id + 1)), materia, comision, aulas: {} });
   if (!extra || ya.length >= MAX_EXTRAS || ya.some((x) => x.materia === extra.materia)) return false;
   return cambiarExtras((lista) => [...lista, extra]) ? extra.id : false;
 }

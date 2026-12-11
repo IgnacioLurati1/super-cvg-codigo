@@ -17,8 +17,9 @@ function conFlechas(e) {
 /** Over what the student selected: a highlighter of each color, and one that also opens a note. With `onProbar`, what
  * was selected looks like code, and one more button takes it to the lab. With `onPreguntar`, one asks Consultron about
  * it. Without `onColor` nor `onNota` (an HTML summary, VisorResumen.jsx), it only asks: then its `nombre` says so.
- * `colorPropio`: in a live session each one highlights in their own color, so a single highlighter of it. */
-export function BarraSeleccion({ estilo, ultimo, conTeclas = true, nombre = 'Resaltar lo seleccionado', colorPropio = null, onColor, onNota, onProbar, onPreguntar, alTocar }) {
+ * `colorPropio`: in a live session each one highlights in their own color, so a single highlighter of it. With
+ * `onTarjeta`, what was marked goes to a card of Repaso (`textoTarjeta` says where, with one open). */
+export function BarraSeleccion({ estilo, ultimo, conTeclas = true, nombre = 'Resaltar lo seleccionado', colorPropio = null, onColor, onNota, onProbar, onPreguntar, onTarjeta, textoTarjeta = 'Tarjeta', alTocar }) {
   return (
     <div className="lector__barra-sel" role="toolbar" aria-label={nombre} style={estilo} onPointerDown={alTocar} onKeyDown={conFlechas}>
       {onColor && colorPropio && (
@@ -29,6 +30,7 @@ export function BarraSeleccion({ estilo, ultimo, conTeclas = true, nombre = 'Res
       ))}
       {onNota && <button type="button" className="lector__barra-nota" aria-keyshortcuts={conTeclas ? 'N' : undefined} onMouseDown={quieto} onClick={onNota}>Nota</button>}
       {onProbar && <button type="button" className="lector__barra-nota" aria-label="Probar en el laboratorio" onMouseDown={quieto} onClick={onProbar}>Probar</button>}
+      {onTarjeta && <button type="button" className="lector__barra-nota" title={textoTarjeta === 'Tarjeta' ? 'Hacer una tarjeta de Repaso con lo marcado' : undefined} onMouseDown={quieto} onClick={onTarjeta}>{textoTarjeta}</button>}
       {onPreguntar && <button type="button" className="lector__barra-nota" aria-label="Preguntar a Consultron" title="Preguntale a Consultron" onMouseDown={quieto} onClick={onPreguntar}>Preguntar</button>}
     </div>
   );

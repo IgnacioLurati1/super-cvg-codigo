@@ -1,4 +1,7 @@
 import { claveDeFecha, esClaveDeDia, fechaDeClave } from './datos';
+import { esIdArchivo } from './propiasSaneo';
+import { esDoc } from './lectura';
+import { esLenguaje } from './laboratorio/lenguajes';
 
 // Repaso: cards the student writes (or saves from a practice question of Consultron), each with a front and a back,
 // and a day when it comes back. Each answer moves that day: what was hard comes back soon, what was easy goes further.
@@ -8,6 +11,10 @@ import { claveDeFecha, esClaveDeDia, fechaDeClave } from './datos';
 export const MAX_TARJETAS = 1000;
 export const MAX_FRENTE = 1000;
 export const MAX_DORSO = 3000;
+export const MAX_CODIGO = 8000;
+const MAX_PAGINA = 100_000;
+/** The face a piece of code or a picture goes on. */
+export const CARAS = ['frente', 'dorso'];
 // New cards that enter a day's round at most: a hundred cards written in one night don't all come at once.
 export const NUEVAS_POR_DIA = 20;
 // Ease in hundredths: how much an interval grows after «Me acordé». It starts at 2.5 and stays between 1.3 and 3.
@@ -40,8 +47,29 @@ export function sanearTarjeta(t) {
     olvidos: entero(t.olvidos, 0, 100_000, 0),
     // The day it was answered for the first time: the new ones of a day have a limit.
     desde: esClaveDeDia(t.desde) ? t.desde : null,
+    ...extrasDe(t),
   };
 }
+
+// What a card may carry besides its texts, each only when it has it:
+//   fuente: { doc, pagina }          the file it came from (lectura.js keys: only numbers) and its page, for «Ver en el apunte»
+//   codigo: { texto, lenguaje, en }  code on a face, that opens in the Laboratorio
+//   imagen: { id, en }               a picture on a face (a crop of a page or a board photo); its bytes in bodega.js
+// Formulas go in the texts, between dollars, as in Consultron's answers.
+function extrasDe(t) {
+  const salida = {};
+  const f = t.fuente;
+  if (f && typeof f === 'object' && esDoc(f.doc) && Number.isSafeInteger(f.pagina) && f.pagina >= 1 && f.pagina <= MAX_PAGINA) salida.fuente = { doc: f.doc, pagina: f.pagina };
+  const c = t.codigo;
+  const texto = c && typeof c === 'object' && typeof c.texto === 'string' ? c.texto.replace(/\r\n?/g, '\n').replace(/[\u2028\u2029]|(?![\n\t])\p{Cc}/gu, '').replace(/\s+$/, '').slice(0, MAX_CODIGO) : '';
+  if (texto.trim() && esLenguaje(c.lenguaje)) salida.codigo = { texto, lenguaje: c.lenguaje, en: CARAS.includes(c.en) ? c.en : 'dorso' };
+  const i = t.imagen;
+  if (i && typeof i === 'object' && esIdArchivo(i.id)) salida.imagen = { id: i.id, en: CARAS.includes(i.en) ? i.en : 'frente' };
+  return salida;
+}
+
+/** The ids of the pictures of the cards, whose bytes live in bodega.js (and travel to Drive with the rest). */
+export const imagenesDe = (tarjetas) => tarjetas.filter((t) => t.imagen).map((t) => t.imagen.id);
 
 /** The list, oldest first, without repeats and within the limit. */
 export function sanearRepaso(lista) {
@@ -212,12 +240,20 @@ export function repasoParaConsultron({ grupos, paraHoy, semanaDe = [], proxima =
   };
 }
 
+const NIVEL_EN_PALABRAS = { si: 'la dijo', 'en-parte': 'la dijo a medias', no: 'le faltó' };
+
 /**
  * A card of a round as Consultron reads it. The answer only once the student turned it: before that, a hint at most.
+ * Once turned, also what the student wrote for it (`escrita`) and how it was corrected (`correccion`, corregirTarjeta.js).
  */
-export function rondaParaConsultron({ tarjeta, materia, vuelta, practica, quedan, total }) {
+export function rondaParaConsultron({ tarjeta, materia, vuelta, practica, quedan, total, escrita = '', correccion = null }) {
   const datos = [['Materia', materia], ['Pregunta', tarjeta.frente]];
   if (vuelta) datos.push(['Respuesta que escribió', tarjeta.dorso || 'sin escribir']);
+  if (vuelta && escrita) datos.push(['Lo que contestó en la ronda', recorte(escrita, 600)]);
+  if (vuelta && correccion) {
+    const ideas = correccion.ideas.map((i) => `${recorte(i.idea, 160)}: ${NIVEL_EN_PALABRAS[i.nivel]}`).join('; ');
+    datos.push(['Corrección', `${ideas}.${correccion.error ? ` Ojo: ${correccion.error}` : ''}`]);
+  }
   datos.push(['Quedan', `${quedan} de ${total}`]);
   return {
     titulo: practica ? 'Repaso, práctica' : 'Repaso, ronda de hoy',

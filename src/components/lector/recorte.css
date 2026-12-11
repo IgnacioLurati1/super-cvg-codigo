@@ -1,0 +1,50 @@
+/* «Recortar para una tarjeta»: its bar under the main one, and the rectangle dragged over a page. */
+.lector__recorte-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.lector__recorte-texto {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: var(--t-chica);
+}
+
+.lector__recorte-botones {
+  display: flex;
+  gap: 8px;
+}
+
+.lector__recorte-capa {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lector__recorte-marco {
+  position: absolute;
+  border: 2px dashed var(--foco);
+  background: color-mix(in srgb, var(--foco) 12%, transparent);
+  pointer-events: none;
+}
+
+.lector__recorte-esquina {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--superficie);
+  border-radius: 50%;
+  background: var(--foco);
+  pointer-events: none;
+}

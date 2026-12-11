@@ -175,3 +175,74 @@
     font-size: 1.125rem;
   }
 }
+
+/* What a card carries besides its text: formulas, a picture, code and where it came from. Off the ruled lines, on
+   the paper. */
+.repaso-ficha__texto .consultron__formula math {
+  font-size: 1.1em;
+}
+
+.repaso-ficha__texto .consultron__formula--bloque {
+  display: block;
+  margin: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+  scrollbar-width: thin;
+}
+
+.repaso-ficha__texto code {
+  font-family: var(--codigo-letra, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  font-size: 0.9em;
+}
+
+.repaso-ficha__imagen {
+  display: block;
+  max-width: 100%;
+  max-height: 22rem;
+  margin: 12px 0 0;
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  background: var(--fondo);
+  object-fit: contain;
+}
+
+.repaso-ficha__imagen--chica {
+  max-height: 8rem;
+  margin: 0 0 12px;
+}
+
+.repaso-ficha__codigo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.repaso-ficha__codigo pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  background: var(--fondo);
+  font-family: var(--codigo-letra, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  font-size: var(--t-chica);
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.repaso-ficha__codigo .boton,
+.repaso-ficha__fuente {
+  justify-self: start;
+}
+
+.repaso-ficha__fuente {
+  margin-top: 16px;
+}
+
+@media (max-width: 560px) {
+  .repaso-ficha__pagina {
+    display: none;
+  }
+}

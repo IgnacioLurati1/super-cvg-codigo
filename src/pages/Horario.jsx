@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Campo from '../components/Campo';
 import CompartirHorario from '../components/CompartirHorario';
 import { Cargando, ErrorConReintento } from '../components/Filas';
+import SemanaDeClases, { deA } from '../components/SemanaDeClases';
 import Simbolo from '../components/Simbolo';
 import { useUI } from '../components/ui';
 import { CALENDARIO } from '../data/facultad/calendario';
@@ -20,21 +21,19 @@ import {
   quitarMateriaDeLaFacultad, sumarMateriaDeLaFacultad, useMio,
 } from '../lib/mio';
 import { tituloDe, useSeo } from '../lib/seo';
+import { electivasQueEntran, ofertas, segunSysacad } from '../lib/armador';
+import { useCarreraDeSysacad } from '../lib/useCarreraDeSysacad';
 import { useConsulta } from '../lib/useConsulta';
-import { carrilesDelDia } from './horarioCarriles';
 import './panel.css';
 import './horario.css';
 
 const SIN_CURSOS = [];
 const SIN_GUARDAR = 'No se pudo guardar. Fijate si el navegador deja guardar datos.';
 const turno = (t) => (t ? `, ${t.toLocaleLowerCase('es')}` : '');
-const deA = (c) => `${horaEnTexto(c.desde)} a ${horaEnTexto(c.hasta)}`;
 const aLas = (minutos) => (minutos < 120 && minutos >= 60 ? `a la ${horaEnTexto(minutos)}` : `a las ${horaEnTexto(minutos)}`);
 const hastaLas = (minutos) => (minutos < 120 && minutos >= 60 ? `hasta la ${horaEnTexto(minutos)}` : `hasta las ${horaEnTexto(minutos)}`);
 const deDia = (dia) => DIAS_DE_CLASE[dia - 1].toLocaleLowerCase('es');
 const fechaLarga = (clave) => new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }).format(fechaDeClave(clave));
-// Under this, in minutes, a class shows its hour and name in one line in the week of a computer.
-const CORTA = 35;
 // The earliest a class changed by hand can start: the faculty's first ones are at 7:15.
 const DESDE_LAS = 7 * 60;
 const minutosDe = (texto) => {
@@ -112,84 +111,6 @@ async function elegirComision(item, valor, confirmar) {
     if (!guardarClasesAMano(tipoAMano(item), idDe(item), null)) return false;
   }
   return item.curso ? elegirComisionDe(item.curso.id, valor || null) : elegirComisionDeExtra(item.extra.id, valor || null);
-}
-
-/** A week as columns of days on a computer, and as one list of days on a phone. Classes that overlap go side by side.
- * `detalle`, the detail of the chosen class: given only where the week is a list, it goes right under that class. */
-function Semana({ clases, hoy, ahora, elegida, onElegir, detalle }) {
-  const colorDe = useColorDeMateria();
-  const dias = [1, 2, 3, 4, 5, ...(clases.some((c) => c.dia === 6) ? [6] : [])];
-  const inicio = Math.floor(Math.min(...clases.map((c) => c.desde)) / 60) * 60;
-  const fin = Math.ceil(Math.max(...clases.map((c) => c.hasta)) / 60) * 60;
-  const paso = (minutos) => Math.round((minutos - inicio) / 5) + 1;
-  const horas = [];
-  for (let h = inicio; h < fin; h += 60) horas.push(h);
-  const minuto = ahora.getHours() * 60 + ahora.getMinutes();
-  const diaDeHoy = ahora.getDay();
-  return (
-    <div className="horario__semana" style={{ '--filas': (fin - inicio) / 5, '--dias': dias.length }}>
-      <ol className="horario__horas" aria-hidden="true">
-        {horas.map((h) => <li key={h} style={{ '--desde': paso(h) }}>{horaEnTexto(h)}</li>)}
-      </ol>
-      {dias.map((dia) => {
-        const delDia = clases.filter((c) => c.dia === dia);
-        const lugares = carrilesDelDia(delDia, inicio, fin);
-        const esHoy = hoy && dia === diaDeHoy;
-        const idTitulo = `horario-dia-${dia}`;
-        return (
-          <section key={dia} className="horario__dia" data-hoy={esHoy ? '' : undefined} data-vacio={delDia.length ? undefined : ''} aria-labelledby={idTitulo}>
-            <h2 id={idTitulo} className="horario__nombre-dia">
-              {DIAS_DE_CLASE[dia - 1]}
-              {esHoy && <span className="horario__hoy">hoy</span>}
-            </h2>
-            {delDia.length ? (
-              <ol className="horario__clases">
-                {delDia.map((c) => {
-                  const lugar = lugares.get(c.id);
-                  const estilo = {
-                    '--desde': paso(c.desde),
-                    '--hasta': paso(c.hasta),
-                    '--pasos': (c.hasta - c.desde) / 5,
-                    '--carril': lugar.carril,
-                    '--carriles': lugar.carriles,
-                    '--antes': lugar.antes / 5,
-                    '--despues': lugar.despues / 5,
-                  };
-                  return (
-                    <Fragment key={c.id}>
-                      <li className="horario__bloque" data-materia={colorDe(c.cursoId ?? c.extra)} data-amano={c.cambiada ? '' : undefined} data-corta={c.hasta - c.desde < CORTA ? '' : undefined} style={estilo}>
-                        <button
-                          type="button"
-                          id={`clase-${c.id}`}
-                          className="horario__clase"
-                          aria-expanded={elegida === c.id}
-                          aria-controls={elegida === c.id ? 'horario-detalle' : undefined}
-                          onClick={() => onElegir(elegida === c.id ? null : c.id)}
-                        >
-                          <span className="horario__texto">
-                            <span className="horario__hora">{deA(c)}</span>
-                            <span className="horario__materia">{c.materia}</span>
-                            {c.aula && <span className="horario__aula">{c.aula}</span>}
-                            {c.cambiada && <span className="solo-lectores">, cambiada a mano</span>}
-                          </span>
-                        </button>
-                      </li>
-                      {detalle && elegida === c.id && <li className="horario__en-dia">{detalle}</li>}
-                    </Fragment>
-                  );
-                })}
-                {esHoy && minuto >= inicio && minuto < fin && <li className="horario__ahora" style={{ '--desde': paso(minuto) }} aria-hidden="true" />}
-              </ol>
-            ) : (
-              <div className="horario__clases">
-                <p className="horario__libre">Sin clases</p>
-              </div>
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
 }
 
 /** The commission of a subject as a select: «Elegí la comisión» while it has none, the saved one even if the schedules
@@ -619,6 +540,59 @@ function SumarMateria({ datos, ya, letras, cuantas, onListo, onCancelar }) {
   );
 }
 
+const comoLoDice = { aprobada: 'Ya la aprobaste.', regular: 'Ya la regularizaste.', cursando: 'La estás cursando.' };
+
+/** The electives that fit in the student's week as it is (both cuatrimestres), each with the commissions that don't
+ * clash. What Sysacad says can't be taken yet stays out unless the student asks for it; it can be added anyway. */
+function ElectivasQueEntran({ datos, letras, todas: clasesDeLaSemana, ya, cuantas }) {
+  const { avisar } = useUI();
+  const carrera = useCarreraDeSysacad();
+  const [todas, setTodas] = useState(false);
+  const lista = useMemo(() => {
+    const oferta = ofertas(datos, letras);
+    const ocupadas = clasesDeLaSemana.map((k) => ({ c: k.cuatrimestre, dia: k.dia, desde: k.desde, hasta: k.hasta }));
+    return electivasQueEntran(oferta, ocupadas, { sin: [...ya] })
+      .filter((x) => x.entran.length)
+      .map((x) => ({ ...x, sysacad: segunSysacad(carrera, x.materia) }));
+  }, [datos, letras, clasesDeLaSemana, ya, carrera]);
+  const vistas = lista.filter((x) => todas || x.sysacad.puede !== false);
+  const ocultas = lista.length - vistas.length;
+  if (!lista.length) return null;
+  const sumar = (materia, codigo) => {
+    if (cuantas >= MAX_MATERIAS_DE_LA_FACULTAD) avisar(`Entran hasta ${MAX_MATERIAS_DE_LA_FACULTAD} materias de los horarios.`, 'error');
+    else if (sumarMateriaDeLaFacultad(materia, codigo)) avisar(`${materia} está en tu semana.`);
+    else avisar(SIN_GUARDAR, 'error');
+  };
+  return (
+    <details className="horario__electivas">
+      <summary>Electivas que te entran ({vistas.length})</summary>
+      {carrera && ocultas > 0 && (
+        <label className="opcion">
+          <input type="checkbox" className="interruptor" checked={todas} onChange={(e) => setTodas(e.target.checked)} />
+          <span>Mostrar también las que según Sysacad no podés cursar ({ocultas})</span>
+        </label>
+      )}
+      {vistas.length > 0 && (
+        <ul className="horario__electivas-lista">
+          {vistas.map((x) => (
+            <li key={x.materia}>
+              <span className="horario__electiva">{x.materia}</span>
+              {x.sysacad.puede === false && <span className="horario__otros-nota">{comoLoDice[x.sysacad.estado] ?? 'Sysacad dice que todavía no.'}</span>}
+              <span className="horario__electiva-botones">
+                {x.entran.map((o) => (
+                  <button key={o.codigo} type="button" className="boton boton--secundario boton--chico" onClick={() => sumar(x.materia, o.codigo)}>
+                    Sumar en {o.codigo}<span className="solo-lectores">{turno(o.turno)}</span>
+                  </button>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
 export default function Horario() {
   useSeo({ titulo: tituloDe('Tu horario'), noindex: true });
   const mio = useMio();
@@ -653,6 +627,8 @@ export default function Horario() {
   const cursos = datos?.cursos ?? SIN_CURSOS;
 
   const semana = useMemo(() => (horarios ? armarSemana({ datos: horarios, cursos, mio, cuatrimestre: cuatri }) : null), [horarios, cursos, mio, cuatri]);
+  // Both cuatrimestres, for the electives that fit.
+  const anio = useMemo(() => (horarios ? armarSemana({ datos: horarios, cursos, mio, cuatrimestre: null }).clases : []), [horarios, cursos, mio]);
   // The student's careers, so their commissions come first where a subject is in several.
   const letras = useMemo(() => letrasDelAlumno(mio, cursos), [mio, cursos]);
   // The subjects that are already the student's, out of the ones to add.
@@ -732,6 +708,10 @@ export default function Horario() {
                 ))}
               </div>
             </div>
+            <Link className="boton horario__mejor" to="/horario/organizar">
+              <svg aria-hidden="true" viewBox="0 -1.25 24 24" width="18" height="18"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z" fill="currentColor" /></svg>
+              Mejor cursada
+            </Link>
           </div>
 
           {/* Always there, so a reader hears when it changes. */}
@@ -742,7 +722,7 @@ export default function Horario() {
         </>
       )}
 
-      {semana?.clases.length > 0 && <Semana clases={semana.clases} hoy={enEsteCuatri} ahora={ahora} elegida={elegida} onElegir={setElegida} detalle={estrecho ? detalle : null} />}
+      {semana?.clases.length > 0 && <SemanaDeClases clases={semana.clases} hoy={enEsteCuatri} ahora={ahora} elegida={elegida} onElegir={setElegida} detalle={estrecho ? detalle : null} />}
       {!estrecho && detalle}
 
       {semana && (
@@ -781,6 +761,7 @@ export default function Horario() {
                 </button>
               )}
               {sumando && hayParaSumar && <SumarMateria datos={horarios} ya={ya} letras={letras} cuantas={mio.horario?.extras?.length ?? 0} onListo={cerrarSumando} onCancelar={cerrarSumando} />}
+              {datos && letras.length > 0 && <ElectivasQueEntran datos={horarios} letras={letras} todas={anio} ya={ya} cuantas={mio.horario?.extras?.length ?? 0} />}
             </section>
           )}
 

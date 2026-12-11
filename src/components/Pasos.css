@@ -1,25 +1,111 @@
+/* The bar of a form by steps: numbered circles joined by a line. The done ones get a mark and can be touched to go
+   back; the current one is filled. The numbers come from a counter, so the text stays only the step's name. */
 .pasos-guia {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 0 0 24px;
+  counter-reset: paso;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0 0 28px;
   padding: 0;
   list-style: none;
-  font-size: var(--t-chica);
-  color: var(--texto-suave);
 }
 
-.pasos-guia__paso[data-estado='actual'] {
+.pasos-guia__paso {
+  counter-increment: paso;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* The line from the previous circle to this one, edge to edge: some designs have see-through circles. */
+.pasos-guia__paso:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: calc(50% + 24px);
+  width: calc(100% - 48px);
+  height: 2px;
+  background: var(--borde-control);
+}
+
+.pasos-guia__paso:is([data-estado='hecho'], [data-estado='actual']):not(:first-child)::before {
+  background: var(--accion);
+}
+
+.pasos-guia__paso > :is(span, button) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: var(--t-chica);
+  text-align: center;
+}
+
+.pasos-guia__paso > :is(span, button)::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--borde-control);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.pasos-guia__paso[data-estado='actual'] > span {
   color: var(--texto);
   font-weight: 700;
 }
 
-.pasos-guia__boton {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.pasos-guia__paso[data-estado='actual'] > span::before {
+  border-color: var(--accion);
+  background: var(--accion);
+  color: var(--accion-texto);
+}
+
+.pasos-guia__paso[data-estado='hecho'] > button {
+  color: var(--texto);
   cursor: pointer;
+}
+
+.pasos-guia__paso[data-estado='hecho'] > button::before {
+  content: '✓';
+  border-color: var(--accion);
+  color: var(--accion);
+}
+
+.pasos-guia__boton:active::before {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Only the name: the circle with its mark stays clean. */
+  .pasos-guia__boton:hover .pasos-guia__nombre {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.pasos-guia__boton:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  border-radius: var(--radio-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pasos-guia__paso > :is(span, button)::before {
+    transition: none;
+  }
 }

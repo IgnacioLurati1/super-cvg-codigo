@@ -1,0 +1,159 @@
+/* «Armar tarjetas con Consultron», in Repaso: what to read, and the cards it proposes on the same ruled paper as the
+   cards of a round (fichaDeRepaso.css gives the paper's colors to the whole page). */
+.armar-tarjetas {
+  margin-bottom: 40px;
+}
+
+.armar-tarjetas__intro {
+  max-width: 60ch;
+  margin: -4px 0 16px;
+  color: var(--texto-suave);
+}
+
+.armar-tarjetas__elegir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.armar-tarjetas__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 12px 20px;
+  max-width: 50rem;
+}
+
+.armar-tarjetas__campos select {
+  width: 100%;
+  min-width: 0;
+}
+
+.armar-tarjetas__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.armar-tarjetas__nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+
+.armar-tarjetas__progreso:empty,
+.armar-tarjetas__aviso:empty {
+  display: none;
+}
+
+.armar-tarjetas__progreso {
+  margin: 12px 0 0;
+  color: var(--texto-suave);
+}
+
+.armar-tarjetas__problema {
+  max-width: 60ch;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--error);
+  border-radius: 4px;
+  background: var(--superficie-2);
+}
+
+.armar-tarjetas__subtitulo {
+  margin: 0 0 8px;
+}
+
+.armar-tarjetas__resultado > .armar-tarjetas__botones {
+  margin-bottom: 16px;
+}
+
+.armar-tarjetas__lista {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each proposed card: ruled paper with the red line on top, its two faces side by side. */
+.armar-tarjetas__item {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 20px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--margen-rojo), var(--margen-rojo)) 0 10px / 100% 2px no-repeat,
+    var(--papel);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--texto) 10%, transparent);
+}
+
+.armar-tarjetas__caras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 10px 24px;
+  min-width: 0;
+}
+
+.armar-tarjetas__cara {
+  min-width: 0;
+}
+
+.armar-tarjetas__etiqueta {
+  margin: 0 0 2px;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+  font-weight: 600;
+}
+
+.armar-tarjetas__texto {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.armar-tarjetas__campo {
+  width: 100%;
+  resize: vertical;
+}
+
+.armar-tarjetas__codigo {
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--superficie-2);
+  font-family: var(--codigo-letra, ui-monospace, 'Cascadia Mono', Consolas, monospace);
+  font-size: var(--t-chica);
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.armar-tarjetas__fuente {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+
+.armar-tarjetas__aviso {
+  margin: 12px 0 0;
+  color: var(--texto-suave);
+}
+
+/* On a phone the three buttons of a card share one row. */
+@media (max-width: 560px) {
+  .armar-tarjetas__item {
+    padding: 16px 14px 12px;
+  }
+
+  .armar-tarjetas__item .armar-tarjetas__botones {
+    flex-wrap: nowrap;
+  }
+
+  .armar-tarjetas__item .armar-tarjetas__botones .boton {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}

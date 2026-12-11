@@ -25,6 +25,7 @@ import { lineasDeLectura, sinTexto } from '../lib/pizarron/lectura';
 import { abiertaDeLaClase, fotosDeLaClase, guardarFotosDeLaClase } from '../lib/pizarron/sesion';
 import { esAgregada, seccionesDondeSumar, sumarDondeSea } from '../lib/propias';
 import { tituloDe, useSeo } from '../lib/seo';
+import { prepararTarjeta } from '../lib/repasoPendiente';
 import { useConsulta } from '../lib/useConsulta';
 import './pizarron.css';
 
@@ -382,6 +383,12 @@ export default function Pizarron() {
     if (borradorEscrito() && !(await confirmar({ titulo: '¿Reemplazar tu borrador?', texto: 'En el Laboratorio tenés código sin guardar. Se cambia por este.', boton: 'Reemplazar', peligro: true }))) return;
     llevarAlLaboratorio({ codigo, lenguaje, apunte: 'Escáner' });
     navigate('/laboratorio');
+  };
+
+  // The photo, as it looks now, on the question of a new card of Repaso: the student writes the rest there.
+  const alTarjeta = (f) => {
+    prepararTarjeta({ materia: materiaVista ?? null, imagen: { blob: f.resultado?.blob ?? f.archivo, en: 'frente' } });
+    navigate('/repaso');
   };
 
   // The DER goes to the Laboratorio as a project of SQL of its own, with the diagram open.
@@ -745,8 +752,9 @@ export default function Pizarron() {
               alDer={alDer}
             />
           )}
-          <div className="pizarron__botones">
+          <div className="pizarron__botones pizarron__botones--foto">
             <button type="button" className="boton" onClick={cerrar}>Listo</button>
+            <button type="button" className="boton boton--secundario" disabled={foto.abriendo || foto.procesando} onClick={() => alTarjeta(foto)}>Hacer tarjeta</button>
             <button type="button" className="boton boton--secundario" onClick={() => borrar(foto.id)}>Borrar foto</button>
           </div>
         </section>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sanearMio } from './mio';
-import { cuantoFalta, deHoy, MAX_FRENTE, NUEVAS_POR_DIA, nuevasDelDia, nuevoId, paraPracticar, porMateria, proximoDia, repasoParaConsultron, responder, rondaParaConsultron, semana, sanearRepaso, sanearTarjeta, tarjetaDePractica } from './repaso';
+import { cuantoFalta, deHoy, imagenesDe, MAX_CODIGO, MAX_FRENTE, NUEVAS_POR_DIA, nuevasDelDia, nuevoId, paraPracticar, porMateria, proximoDia, repasoParaConsultron, responder, rondaParaConsultron, semana, sanearRepaso, sanearTarjeta, tarjetaDePractica } from './repaso';
 import { armar, piezas, unir } from './union';
 
 const tarjeta = (id, cambios = {}) => sanearTarjeta({ id, frente: `Pregunta ${id}`, dorso: 'Respuesta', creada: 1000, ...cambios });
@@ -15,6 +15,26 @@ describe('sanear', () => {
     expect(sanearTarjeta({ id: 'x', frente: 'Hola' })).toBeNull();
     expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', materia: 123 }).materia).toBe(123);
     expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', materia: 'pabc1234' }).materia).toBe('pabc1234');
+  });
+
+  it('what a card carries besides its texts: where it came from by numbers, code in a known language, a picture by id', () => {
+    const t = sanearTarjeta({
+      id: 'rabc123', frente: 'Hola', creada: 1,
+      fuente: { doc: '123-45.1', pagina: 7, nombre: 'Apunte del campus', url: 'https://x' },
+      codigo: { texto: 'print(1)\r\nprint(2)\u0000  \n', lenguaje: 'python', en: 'frente', extra: 1 },
+      imagen: { id: 'abcd1234efgh', en: 'dorso', url: 'blob:x' },
+    });
+    expect(t.fuente).toEqual({ doc: '123-45.1', pagina: 7 });
+    expect(t.codigo).toEqual({ texto: 'print(1)\nprint(2)', lenguaje: 'python', en: 'frente' });
+    expect(t.imagen).toEqual({ id: 'abcd1234efgh', en: 'dorso' });
+    const mal = sanearTarjeta({ id: 'rabc123', frente: 'Hola', fuente: { doc: 'Redes.pdf', pagina: 1 }, codigo: { texto: 'x', lenguaje: 'cobol' }, imagen: { id: '../x' } });
+    expect(Object.keys(mal)).not.toContain('fuente');
+    expect(Object.keys(mal)).not.toContain('codigo');
+    expect(Object.keys(mal)).not.toContain('imagen');
+    expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', fuente: { doc: 'a12345678', pagina: 0 } }).fuente).toBeUndefined();
+    expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', codigo: { texto: '   ', lenguaje: 'c' } }).codigo).toBeUndefined();
+    expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', codigo: { texto: 'x'.repeat(MAX_CODIGO + 9), lenguaje: 'c' } }).codigo).toEqual({ texto: 'x'.repeat(MAX_CODIGO), lenguaje: 'c', en: 'dorso' });
+    expect(imagenesDe([t, mal])).toEqual(['abcd1234efgh']);
   });
 
   it('the list: oldest first and no repeats', () => {
@@ -109,6 +129,11 @@ describe('Drive', () => {
     expect(juntas.map((t) => t.id)).toEqual(['rcomun1', 'rotra01']);
     expect(juntas[0].vence).toBe('2026-11-13');
   });
+
+  it('a card with code, picture and source goes and comes back whole', () => {
+    const base = { repaso: [tarjeta('rcomun1', { fuente: { doc: '12-3', pagina: 2 }, codigo: { texto: 'SELECT 1;', lenguaje: 'sql', en: 'dorso' }, imagen: { id: 'zzzz9999', en: 'frente' } })] };
+    expect(armar(piezas(sanearMio(base))).repaso).toEqual(base.repaso);
+  });
 });
 
 it('ids are new each time and valid', () => {
@@ -144,5 +169,15 @@ describe('what Consultron reads', () => {
     const despues = rondaParaConsultron({ tarjeta: t, materia: 'Física II', vuelta: true, practica: true, quedan: 3, total: 5 });
     expect(despues.titulo).toBe('Repaso, práctica');
     expect(despues.datos).toContainEqual(['Respuesta que escribió', 'V = I · R']);
+  });
+
+  it('what the student wrote in the round and its correction, only once the card was turned', () => {
+    const t = tarjeta('rabc123', { frente: '¿Ley de Ohm?', dorso: 'V = I · R' });
+    const correccion = { ideas: [{ idea: 'V = I · R', nivel: 'en-parte' }], error: 'La resistencia no es V por I.' };
+    const antes = rondaParaConsultron({ tarjeta: t, materia: 'Física II', vuelta: false, practica: false, quedan: 3, total: 5, escrita: 'V = I / R' });
+    expect(JSON.stringify(antes)).not.toContain('V = I');
+    const despues = rondaParaConsultron({ tarjeta: t, materia: 'Física II', vuelta: true, practica: false, quedan: 3, total: 5, escrita: 'V = I / R', correccion });
+    expect(despues.datos).toContainEqual(['Lo que contestó en la ronda', 'V = I / R']);
+    expect(despues.datos).toContainEqual(['Corrección', 'V = I · R: la dijo a medias. Ojo: La resistencia no es V por I.']);
   });
 });

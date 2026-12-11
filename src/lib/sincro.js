@@ -18,6 +18,7 @@ import { escucharMio, mioActual, ponerMioUnido, sanearMio, usuarioActual } from 
 import { escritosLlegaron } from './laboratorio/escritos';
 import { esDemo } from './modoDemo';
 import { archivosDe } from './propiasSaneo';
+import { imagenesDe } from './repaso';
 import { tokenActual } from './sesion';
 import { mismasPiezas, piezas, unir } from './union';
 
@@ -187,7 +188,7 @@ async function unaVuelta(alumno, drive, { bodega, ahora, cuenta, alAvanzar }) {
   // The files: up the ones only here, down the ones only in Drive. Always before the copy that names them.
   // What a program wrote that is in neither place isn't counted: the next run writes it again.
   const escritos = new Set(datos.escritos.filter((e) => e.id).map((e) => e.id));
-  const usados = new Set([...datos.propias.flatMap(archivosDe), ...escritos]);
+  const usados = new Set([...datos.propias.flatMap(archivosDe), ...escritos, ...imagenesDe(datos.repaso)]);
   const aca = new Set(usados.size ? await bodega.ids(alumno) : []);
   const archivos = {};
   const mover = [];

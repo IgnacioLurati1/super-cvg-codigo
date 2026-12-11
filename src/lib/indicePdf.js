@@ -183,6 +183,13 @@ export function textosDe(pdfs) {
   });
 }
 
+/** The text of one page of a PDF already read in this tab, by its key (lectura.js) and page from 1; '' if it wasn't
+ * read. Never reads one: Repaso's correction uses it only when it's here. */
+export function paginaLeida(doc, pagina) {
+  alDia();
+  return indice.get(doc)?.paginas[pagina - 1]?.texto ?? '';
+}
+
 const escuchar = (f) => {
   avisados.add(f);
   return () => avisados.delete(f);

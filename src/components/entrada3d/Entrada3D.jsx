@@ -17,6 +17,8 @@ const seguirSistema = (avisar) => {
 };
 const sistemaQuieto = () => Boolean(window.matchMedia?.(CONSULTA).matches);
 const esNoche = () => document.documentElement.dataset.tema === 'oscuro';
+// On a phone the background stays still from the start: Ignacio's call on 11/12, to spare the battery.
+const enCelu = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
 export const DESCRIPCION =
   'La entrada de la Facultad Regional Rosario, con la fachada celeste, las puertas de vidrio bajo el cartel, un árbol, dos barandas amarillas y la calle de adoquines.';
@@ -29,7 +31,7 @@ const Entrada3D = forwardRef(function Entrada3D({ modo = 'fondo', alFallar, alEs
   const reducido = useSyncExternalStore(seguirSistema, sistemaQuieto, () => false);
   const ahorro = useAhorro();
   if (modo === 'fondo' && (movimiento === 'ninguno' || ahorro)) return null;
-  return <Escena ref={ref} modo={modo} quieto={movimiento !== 'sistema' || reducido} alFallar={alFallar} alEstarLista={alEstarLista} />;
+  return <Escena ref={ref} modo={modo} quieto={movimiento !== 'sistema' || reducido || (modo === 'fondo' && enCelu())} alFallar={alFallar} alEstarLista={alEstarLista} />;
 });
 export default Entrada3D;
 

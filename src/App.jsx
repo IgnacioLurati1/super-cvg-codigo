@@ -53,6 +53,8 @@ const router = createBrowserRouter(
                 { path: 'horario', lazy: aparte(() => import('./pages/Horario')) },
                 // A classmate's week next to the student's, from the link they passed (horarioCompartido.js).
                 { path: 'horario/compartido', lazy: aparte(() => import('./pages/HorarioCompartido')) },
+                // The commissions that suit the subjects the student wants to take (armador.js).
+                { path: 'horario/organizar', lazy: aparte(() => import('./pages/Organizar')) },
                 { path: 'materias', lazy: aparte(() => import('./pages/Materias')) },
                 { path: 'materias/:id', lazy: aparte(() => import('./pages/Materia')) },
                 // A campus task, to read it whole and hand it in.

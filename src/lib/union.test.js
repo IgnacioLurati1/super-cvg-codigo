@@ -352,6 +352,13 @@ describe('los horarios cambiados a mano', () => {
     expect(limpio(armar(p))).toEqual(d);
   });
 
+  it('lo elegido en Organizar comisiones va entero y se arma de vuelta igual', () => {
+    const d = limpio({ ...base(), horario: { ...base().horario, armador: { carrera: 'K', materias: ['Física II'], turnos: ['Noche'], diasLibres: [5], orden: 'dias', fijas: {}, descartadas: [{ materia: 'Física II', codigo: '2K03', motivo: 'hora' }] } } });
+    const p = piezas(d);
+    expect(p.ha).toEqual(d.horario.armador);
+    expect(limpio(armar(p))).toEqual(d);
+  });
+
   it('cambiada en los dos, gana la última lista; vuelta al horario de la facultad en uno, se ve en el otro', () => {
     const a = dispositivo(base());
     const copia = sincronizar(a, null, H);

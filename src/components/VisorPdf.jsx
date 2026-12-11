@@ -12,14 +12,19 @@ import { adivinarLenguaje, pareceCodigo } from '../lib/laboratorio/adivinar';
 import { esLenguaje } from '../lib/laboratorio/lenguajes';
 import { borradorEscrito, llevarAlLaboratorio } from '../lib/laboratorio/pendiente';
 import { mioActual, useMio } from '../lib/mio';
+import { guardarArchivo } from '../lib/archivos';
 import { opcionesPdf } from '../lib/opcionesPdf';
+import { motivoSinTinta, nombreConTinta, pdfConTinta } from '../lib/tintaEnPdf';
 import { TROZO, transportePara } from '../lib/pdfPartes';
+import { MAX_DORSO, MAX_FRENTE } from '../lib/repaso';
+import { cabeOtra, crearTarjeta, guardarImagen } from '../lib/repasoGuardado';
 import { borrarResaltado, borrarTinta, cambiarResaltado, lecturaDe, nombrarSenalador, ponerTinta, recordarPagina, resaltar, sacarSenalador, senalar } from '../lib/resaltados';
 import { useUI } from './ui';
 import { IconoMenu } from '../layouts/Menu';
 import { ariaDe, atajo, LEER_EN_VOZ, vigentes } from './lector/atajos';
 import EsperaLector from './lector/Espera';
 import Flotante from './lector/Flotante';
+import TarjetaDelPdf from './lector/TarjetaDelPdf';
 import { BotonPantalla, usePantallaCompleta } from './lector/PantallaCompleta';
 import { crearCola } from './lector/cola';
 import { acotar, armarLayout, BORDE, PUNTO, enCaja, escalaAncho, paginaEn, paginaLeyendo, porcentaje, siguientePaso, ventanaDe } from './lector/geometria';
@@ -28,6 +33,7 @@ import Pagina, { cajasDeRango, lugarDe } from './lector/Pagina';
 import Panel from './lector/Panel';
 import { codigoDeRango } from './lector/codigoDeSeleccion';
 import { BarraSeleccion, Globo } from './lector/Resaltar';
+import { BarraRecorte, BotonRecortar, CapaRecorte, recortarPagina } from './lector/Recorte';
 import { BarraTinta, BotonEscribir, CapaTinta, useTinta } from './lector/Tinta';
 import { BotonSenalar, useSenaladores } from './lector/Senaladores';
 import { BarraVoz, BotonVoz, useVoz } from './lector/Voz';
@@ -68,6 +74,7 @@ const TRAZOS = {
   menos: 'M5 12h14',
   mas: 'M12 5v14M5 12h14',
   buscar: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.6 15.6L20 20',
+  bajar: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   imprimir: 'M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z',
   arriba: 'M6 15l6-6 6 6',
   abajo: 'M6 9l6 6 6-6',
@@ -255,7 +262,16 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
   const [mas, setMas] = useState(false);
   const botonMas = useRef(null);
   const [imprimiendo, setImprimiendo] = useState(null);
+  const [bajandoTinta, setBajandoTinta] = useState(false);
   const [aviso, setAviso] = useState('');
+  // «Recortar para una tarjeta»: false, true while choosing, 'haciendo' while the piece is drawn.
+  const [recortando, setRecortando] = useState(false);
+  // Why a card couldn't be made, floating over the pages (also on a phone, where the bars go away): { texto, vez }.
+  const [avisoTarjeta, setAvisoTarjeta] = useState(null);
+  // The card being made in the PDF (TarjetaDelPdf.jsx), or null.
+  const [tarjeta, setTarjeta] = useState(null);
+  const [faltaTarjeta, setFaltaTarjeta] = useState('');
+  const [guardandoTarjeta, setGuardandoTarjeta] = useState(false);
   // The highlight just deleted, to bring it back: { r, desdePanel, vez }.
   const [borrado, setBorrado] = useState(null);
   // Consultron beside the pages (consultron/EnVisor.jsx), and what was marked to ask it: { trozo, vez }, in memory.
@@ -915,7 +931,10 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
     const b = lugarDe(reg, r.endContainer, r.endOffset);
     // If it looks like code, the lab can run it.
     const codigo = codigoDeRango(r, reg.capa);
-    const texto = r.toString().replace(/\s+/g, ' ').trim().slice(0, TOPE_MARCADO);
+    // Each line of a page ends in a <br>, which toString() drops: «registros y» and «una lista» would come out as one word.
+    const trozo = r.cloneContents();
+    for (const br of trozo.querySelectorAll('br')) br.replaceWith(' ');
+    const texto = trozo.textContent.replace(/\s+/g, ' ').trim().slice(0, TOPE_MARCADO);
     return { pagina: numero, cajas, desde: b > a ? a : null, hasta: b > a ? b : null, codigo: pareceCodigo(codigo) ? codigo : null, texto };
   }, [notas]);
 
@@ -1006,6 +1025,105 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
     setSeleccion(null);
     contenido.current?.closest('dialog')?.close();
     navegar('/laboratorio');
+  };
+
+  // Cards of Repaso from this file, made without leaving it: what is marked goes to the question or the answer of a
+  // card floating over the pages, and a crop of a page to its side. Only a file of the campus or one of the student's
+  // own, with its page: those «Ver en el apunte» finds again.
+  const paraTarjeta = Boolean(doc) && !compartido && /^(\d|a)/.test(doc);
+  const cambiarTarjeta = (cambios) => {
+    setFaltaTarjeta('');
+    setTarjeta((t) => (t ? { ...t, ...cambios } : t));
+  };
+  const sumarATarjeta = (texto, pagina) => {
+    setFaltaTarjeta('');
+    setTarjeta((t) => {
+      if (!t) return { pregunta: texto.slice(0, MAX_FRENTE), respuesta: '', toma: 'respuesta', imagen: null, pagina };
+      const campo = t.toma;
+      const junto = (t[campo].trim() ? `${t[campo].trimEnd()}\n${texto}` : texto).slice(0, campo === 'pregunta' ? MAX_FRENTE : MAX_DORSO);
+      // The question taken, what comes next goes to the answer.
+      const toma = campo === 'pregunta' && !t.respuesta.trim() ? 'respuesta' : campo;
+      return { ...t, [campo]: junto, toma, pagina: t.pagina ?? pagina };
+    });
+  };
+  const hacerTarjeta = (sel) => {
+    const texto = sel?.texto?.replace(/\s+/g, ' ').trim();
+    if (!texto || !paraTarjeta) return;
+    document.getSelection()?.removeAllRanges();
+    setSeleccion(null);
+    // The next thing marked goes to the card too: the bar listens again.
+    ultimo.current.enBarra = false;
+    sumarATarjeta(texto, sel.pagina);
+  };
+  const cerrarTarjeta = async () => {
+    const t = tarjeta;
+    if (t && (t.pregunta.trim() || t.respuesta.trim() || t.imagen) && !(await confirmar({ titulo: '¿Descartar la tarjeta?', texto: 'Lo que pusiste en ella se pierde.', boton: 'Descartar', peligro: true }))) return;
+    setTarjeta(null);
+    setFaltaTarjeta('');
+    marco.current?.focus({ preventScroll: true });
+  };
+  // Esc with a card open closes the card, not the file: asked first when it has something.
+  const alEsc = useRef(null);
+  useEffect(() => {
+    alEsc.current = tarjeta ? cerrarTarjeta : null;
+  });
+  useEffect(() => {
+    const dialogo = contenido.current?.closest('dialog');
+    if (!dialogo) return undefined;
+    const alCancelar = (e) => {
+      if (!alEsc.current) return;
+      e.preventDefault();
+      alEsc.current();
+    };
+    dialogo.addEventListener('cancel', alCancelar);
+    return () => dialogo.removeEventListener('cancel', alCancelar);
+  }, []);
+  const guardarTarjetaDelPdf = async () => {
+    const t = tarjeta;
+    if (!t || guardandoTarjeta) return;
+    if (!t.pregunta.trim()) {
+      setFaltaTarjeta('Escribí la pregunta o marcala en el PDF.');
+      return;
+    }
+    if (!cabeOtra()) {
+      setFaltaTarjeta('Ya tenés el máximo de tarjetas. Borrá alguna en Repaso.');
+      return;
+    }
+    setGuardandoTarjeta(true);
+    try {
+      const imagen = t.imagen ? await guardarImagen(t.imagen.blob, t.imagen.en) : undefined;
+      const idTarjeta = crearTarjeta({ frente: t.pregunta.trim(), dorso: t.respuesta.trim(), materia: origen?.materia ?? null, fuente: { doc, pagina: t.pagina ?? 1 }, imagen });
+      if (!idTarjeta) throw new Error('sin guardar');
+      setTarjeta(null);
+      setAvisoTarjeta({ texto: 'Guardaste la tarjeta en Repaso.', vez: Date.now() });
+      marco.current?.focus({ preventScroll: true });
+    } catch {
+      setFaltaTarjeta('No se pudo guardar. Fijate si el navegador deja guardar datos.');
+    } finally {
+      setGuardandoTarjeta(false);
+    }
+  };
+  const empezarRecorte = () => {
+    if (recortando) {
+      setRecortando(false);
+      return;
+    }
+    tinta.elegir(null);
+    document.getSelection()?.removeAllRanges();
+    setSeleccion(null);
+    setRecortando(true);
+  };
+  const recortar = async ({ pagina: n, rect }) => {
+    if (recortando === 'haciendo') return;
+    setRecortando('haciendo');
+    try {
+      const blob = await recortarPagina(pdf, n, rect);
+      setRecortando(false);
+      setTarjeta((t) => (t ? { ...t, imagen: { blob, en: t.toma === 'pregunta' ? 'frente' : 'dorso' } } : { pregunta: '', respuesta: '', toma: 'pregunta', imagen: { blob, en: 'frente' }, pagina: n }));
+    } catch {
+      setRecortando(true);
+      setAvisoTarjeta({ texto: 'No se pudo recortar la página. Probá de nuevo.', vez: Date.now() });
+    }
   };
 
   // What was selected goes to Consultron, beside the pages, as a piece of this PDF to ask about (Charla.jsx).
@@ -1109,7 +1227,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
   };
 
   // Where the bar of a selection and the bubble of a highlight go, in the pages' own space.
-  const lugarSobre = (n, cajas, { abajo }) => {
+  const lugarSobre = (n, cajas, { abajo, ancho = 260 }) => {
     const L = layout;
     const i = n - 1;
     const primera = cajas[0];
@@ -1118,7 +1236,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
     const arribaCaja = L.tops[i] + primera[1] * L.altos[i];
     const abajoCaja = L.tops[i] + (finCaja[1] + finCaja[3]) * L.altos[i];
     const debajo = abajo || arribaCaja - 56 < arriba;
-    return { left: Math.round(Math.min(Math.max(8, x), L.ancho - 260)), top: Math.round(debajo ? abajoCaja + 10 : arribaCaja - 52) };
+    return { left: Math.round(Math.max(8, Math.min(x, L.ancho - ancho - 8))), top: Math.round(debajo ? abajoCaja + 10 : arribaCaja - 52) };
   };
 
   // ---------- Panel, printing and the rest ----------
@@ -1163,7 +1281,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
     try {
       // Every page is printed: a PDF coming by parts brings the rest in one request.
       partes?.completar().catch(() => {});
-      const limpiar = await imprimir(pdf, { alAvanzar: (n, t) => setImprimiendo({ n, total: t }), senal: control.signal });
+      const limpiar = await imprimir(pdf, { alAvanzar: (n, t) => setImprimiendo({ n, total: t }), senal: control.signal, tinta: tinta.porPagina });
       if (impresion.current) impresion.current.limpiar = limpiar;
     } catch (e) {
       if (e?.name !== 'AbortError') setAviso('No se pudo preparar la impresión. Bajalo e imprimilo desde tu dispositivo.');
@@ -1172,6 +1290,21 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
     else if (impresion.current?.limpiar) impresion.current = { control: null, limpiar: impresion.current.limpiar };
     setImprimiendo(null);
   };
+  // A copy of the file with what is written over it, made here and downloaded: the file kept is never touched.
+  const bajarConTinta = async () => {
+    if (bajandoTinta) return;
+    setBajandoTinta(true);
+    try {
+      partes?.completar().catch(() => {});
+      const salida = await pdfConTinta(await pdf.getData(), tinta.lista);
+      guardarArchivo(new Blob([salida], { type: 'application/pdf' }), nombreConTinta(nombre));
+    } catch (e) {
+      setAviso(motivoSinTinta(e));
+    }
+    setBajandoTinta(false);
+  };
+  const hayTinta = tinta.lista.length > 0;
+
   useEffect(() => () => {
     const i = impresion.current;
     i?.control?.abort();
@@ -1255,7 +1388,10 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
 
   // ---------- Keys ----------
   const cerrarAlgo = () => {
-    if (masAbierto) {
+    if (recortando === true) {
+      setRecortando(false);
+      marco.current?.focus({ preventScroll: true });
+    } else if (masAbierto) {
       setMas(false);
       botonMas.current?.focus();
     } else if (ayuda) setAyuda(false);
@@ -1348,7 +1484,8 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
     if (hallazgos.length) cuenta = `${posicionActual + 1} de ${hallazgos.length >= TOPE_HALLAZGOS ? `${TOPE_HALLAZGOS} o más` : hallazgos.length}`;
     else cuenta = leyendoTexto ? 'Buscando' : 'No está en el documento';
   }
-  const barra = seleccion && !globo ? lugarSobre(seleccion.pagina, seleccion.cajas, { abajo: tactil }) : null;
+  // «Tarjeta» makes the bar wider.
+  const barra = seleccion && !globo ? lugarSobre(seleccion.pagina, seleccion.cajas, { abajo: tactil, ancho: paraTarjeta && seleccion.texto ? 350 : 260 }) : null;
   const lugarGlobo = abierto && !angosto ? lugarSobre(abierto.pagina, abierto.cajas, { abajo: true }) : null;
 
   const paginas = [];
@@ -1469,6 +1606,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
         </span>
         {notas && <BotonSenalar senalada={senal.senalada} anuncio={senal.anuncio} atajo={atajo('Señalar esta página o sacarle el señalador', unaTecla)} onClick={() => senal.alternar()} />}
         {tinta.disponible && <BotonEscribir tinta={tinta} />}
+        {paraTarjeta && !angosto && <BotonRecortar activo={Boolean(recortando)} onClick={empezarRecorte} />}
         {compartido?.barra}
         <span className="lector__grupo lector__grupo--fin">
           {hayConsultron && !soloEnCaja && (
@@ -1489,6 +1627,11 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
               <button type="button" className="lector__boton" title="Imprimir" onClick={empezarImpresion} aria-disabled={imprimiendo ? 'true' : undefined}>
                 <Trazo nombre="imprimir" /><span className="solo-lectores">Imprimir</span>
               </button>
+              {hayTinta && (
+                <button type="button" className="lector__boton" title="Bajar con lo escrito" onClick={bajarConTinta} aria-disabled={bajandoTinta ? 'true' : undefined}>
+                  <Trazo nombre="bajar" /><span className="solo-lectores">Bajar con lo escrito</span>
+                </button>
+              )}
             </>
           )}
           {!tactil && !angosto && (
@@ -1508,6 +1651,16 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
         tinta.elegir(null);
         marco.current?.focus({ preventScroll: true });
       }} />
+      {recortando && !tinta.herramienta && (
+        <BarraRecorte
+          haciendo={recortando === 'haciendo'}
+          onPaginaEntera={() => recortar({ pagina, rect: { x: 0, y: 0, ancho: 1, alto: 1 } })}
+          onCancelar={() => {
+            setRecortando(false);
+            marco.current?.focus({ preventScroll: true });
+          }}
+        />
+      )}
 
       {masAbierto && (
         <div id="lector-mas" className="lector__mas" role="group" aria-label="Más herramientas" onFocus={alEnfocarHerramienta}>
@@ -1516,6 +1669,10 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
           <BotonPantalla modo={pantalla.modo} onClick={() => { pantalla.alternar(); cerrarMas(); }} className="lector__mas-opcion" atajo={atajo('Entrar o salir de pantalla completa', unaTecla)} conNombre />
           <button type="button" className="lector__mas-opcion" aria-pressed={oscuro} aria-keyshortcuts={atajo('Pasar las páginas a oscuro o a claro', unaTecla)} onClick={() => { alternarOscuro(); cerrarMas(); }}><Trazo nombre="luna" /><span>Páginas oscuras</span></button>
           <button type="button" className="lector__mas-opcion" onClick={() => { empezarImpresion(); cerrarMas(); }} aria-disabled={imprimiendo ? 'true' : undefined}><Trazo nombre="imprimir" /><span>Imprimir</span></button>
+          {paraTarjeta && <BotonRecortar className="lector__mas-opcion" conNombre activo={Boolean(recortando)} onClick={() => { empezarRecorte(); cerrarMas(); }} />}
+          {hayTinta && (
+            <button type="button" className="lector__mas-opcion" onClick={() => { bajarConTinta(); cerrarMas(); }} aria-disabled={bajandoTinta ? 'true' : undefined}><Trazo nombre="bajar" /><span>Bajar con lo escrito</span></button>
+          )}
           {!tactil && (
             <button ref={botonAyuda} type="button" className="lector__mas-opcion" aria-pressed={ayuda} aria-keyshortcuts={atajo('Ver estos atajos', unaTecla)} onClick={() => { setAyuda((a) => !a); cerrarMas(); }}><Trazo nombre="teclado" /><span>Atajos del teclado</span></button>
           )}
@@ -1619,6 +1776,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
             {paginas}
             {compartido?.capa?.(layout)}
             <CapaTinta tinta={tinta} layout={layout} marco={marco} />
+            {recortando === true && !tinta.herramienta && <CapaRecorte layout={layout} onRecorte={recortar} />}
             {barra && (
               <BarraSeleccion
                 estilo={barra}
@@ -1632,6 +1790,8 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
                 onNota={() => crear(seleccion, color, true)}
                 onProbar={seleccion.codigo && !compartido ? () => probar(seleccion) : undefined}
                 onPreguntar={hayConsultron && seleccion.texto ? () => preguntarAConsultron(seleccion) : undefined}
+                onTarjeta={paraTarjeta && seleccion.texto ? () => hacerTarjeta(seleccion) : undefined}
+                textoTarjeta={tarjeta ? (tarjeta.toma === 'pregunta' ? 'A la pregunta' : 'A la respuesta') : 'Tarjeta'}
               />
             )}
             {lugarGlobo && globoVista}
@@ -1655,6 +1815,16 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
           <Flotante key={borrado.vez} ms={DESHACER_MS} enfocar onVencer={() => setBorrado(null)}>
             <p id={`${id}-borrado`}>Borraste el resaltado de la página&nbsp;{borrado.r.pagina}.</p>
             <button type="button" className="boton boton--secundario boton--chico" aria-describedby={`${id}-borrado`} onClick={deshacer}>Deshacer</button>
+          </Flotante>
+        )}
+        {tarjeta && <TarjetaDelPdf borrador={tarjeta} plegada={Boolean(recortando)} onCambiar={cambiarTarjeta} onGuardar={guardarTarjetaDelPdf} onCerrar={cerrarTarjeta} guardando={guardandoTarjeta} falta={faltaTarjeta} />}
+        {avisoTarjeta && (
+          <Flotante key={avisoTarjeta.vez} ms={6000} onVencer={() => setAvisoTarjeta(null)}>
+            <p>{avisoTarjeta.texto}</p>
+            <button type="button" className="lector__boton lector__flotante-cerrar" aria-label="Cerrar el aviso" onClick={() => {
+              setAvisoTarjeta(null);
+              marco.current?.focus({ preventScroll: true });
+            }}><Trazo nombre="cerrar" /></button>
           </Flotante>
         )}
         {marcaVigente && (

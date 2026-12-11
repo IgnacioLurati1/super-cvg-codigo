@@ -655,3 +655,48 @@
     background: Highlight;
   }
 }
+
+/* «Mejor cursada», to Organizar comisiones, at the right of the cuatrimestre's bar. */
+.horario__mejor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.horario__electivas {
+  margin-top: 16px;
+}
+
+.horario__electivas summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+}
+
+.horario__electivas-lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.horario__electivas-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.horario__electiva {
+  flex: 1 1 14rem;
+  font-weight: 700;
+}
+
+.horario__electiva-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

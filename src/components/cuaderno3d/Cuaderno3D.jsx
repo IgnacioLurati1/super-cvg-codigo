@@ -15,6 +15,8 @@ const seguirSistema = (avisar) => {
   return () => mq?.removeEventListener('change', avisar);
 };
 const sistemaQuieto = () => Boolean(window.matchMedia?.(CONSULTA).matches);
+// On a phone it stays still from the start (dragging still turns it): Ignacio's call on 11/12, to spare the battery.
+const enCelu = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
 // What changes the colors the scene takes from CSS: theme, contrast, palette and the custom colors (inline style).
 const ATRIBUTOS = ['data-tema', 'data-paleta', 'data-contraste', 'data-daltonismo', 'style'];
@@ -24,7 +26,7 @@ export default function Cuaderno3D() {
   const reducido = useSyncExternalStore(seguirSistema, sistemaQuieto, () => false);
   const ahorro = useAhorro();
   if (movimiento === 'ninguno' || ahorro) return null;
-  return <Escena quieto={movimiento === 'reducido' || reducido} />;
+  return <Escena quieto={movimiento === 'reducido' || reducido || enCelu()} />;
 }
 
 function Escena({ quieto }) {

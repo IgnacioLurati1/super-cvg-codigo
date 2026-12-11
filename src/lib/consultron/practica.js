@@ -123,7 +123,7 @@ export function parecido(a, b) {
 }
 
 // «Según el fragmento», «en el texto»: the student doesn't see it.
-const NOMBRA_FRAGMENTO = /\s*,?\s*\b(?:seg[uú]n|de acuerdo (?:con|a)|en|como (?:dice|indica|explica))\s+(?:el|este|lo que dice el)\s+(?:fragmento|texto|apunte)\b\s*,?\s*/gi;
+export const NOMBRA_FRAGMENTO = /\s*,?\s*\b(?:seg[uú]n|de acuerdo (?:con|a)|en|como (?:dice|indica|explica))\s+(?:el|este|lo que dice el)\s+(?:fragmento|texto|apunte)\b\s*,?\s*/gi;
 
 /** The question the model wrote, checked: { pregunta, ideas } or null. Each idea has to be in the piece (most of its
  * words); one that isn't was made up and goes. */

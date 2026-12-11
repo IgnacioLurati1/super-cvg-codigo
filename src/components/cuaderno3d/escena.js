@@ -146,7 +146,9 @@ export function crearEscena(contenedor, opciones) {
   const datos = opciones.escena;
   let quieto = !!opciones.quieto;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // On a phone, fewer pixels: the picture still reads sharp on an A54 (11/12). There it doesn't sway either (Cuaderno3D).
+  const celu = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, celu ? 1.5 : 2));
   renderer.outputColorSpace = SRGBColorSpace;
   // Neutral keeps the site's colors close to what CSS paints.
   renderer.toneMapping = NeutralToneMapping;

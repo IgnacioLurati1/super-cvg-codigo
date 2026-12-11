@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   agregarEvento, agregarFecha, agregarTarea, alternarEn, borradasDelCampus, borrarEvento, cambiarEvento, conCorrecciones, corregirDelCampus, volverAlCampus, alternarSeccion, alternarTarea, borrarMio, cambiarMateria, estaOculto, eventosPropios, exportarMio, fijarOrden, fijarUsuario, guardarNota, importarMio, materiaDe, mioActual, personalizar, renombrar, ponerEnSeccion, revisadoClassroom, revisarClassroom, sanearMio, SIN_CLASSROOM, unirClassroom,
 } from './mio';
@@ -426,6 +426,31 @@ describe('lo del tablón de Classroom pasado a una sección', () => {
   });
 });
 
+describe('lo elegido en Organizar comisiones', () => {
+  it('se guarda limpio: materias sin repetir, turnos y días válidos, fijas y descartadas con su motivo', async () => {
+    const { guardarArmador } = await import('./mio');
+    expect(guardarArmador({
+      materias: ['Física II', 'Física II', '  ', 'Inglés II', 42],
+      turnos: ['Tarde', 'Siesta'],
+      diasLibres: [5, 9, 5, 1],
+      orden: 'cualquiera',
+      fijas: { 'Inglés II': '2K04', 'Física II': 'xx' },
+      descartadas: [{ materia: 'Física II', codigo: '2K03', motivo: 'docente' }, { materia: 'Física II', codigo: '2K03', motivo: 'hora' }, { materia: 'Física II', codigo: '2K05', motivo: 'raro' }, { materia: 'Física II', codigo: 'nada' }],
+    })).toBe(true);
+    expect(mioActual().horario.armador).toEqual({
+      carrera: null,
+      materias: ['Física II', 'Inglés II'],
+      turnos: ['Tarde'],
+      diasLibres: [1, 5],
+      orden: 'pegado',
+      fijas: { 'Inglés II': '2K04' },
+      descartadas: [{ materia: 'Física II', codigo: '2K03', motivo: 'docente' }, { materia: 'Física II', codigo: '2K05', motivo: 'otro' }],
+    });
+    guardarArmador({ turnos: [] });
+    expect(mioActual().horario.armador.turnos).toEqual(['Mañana', 'Tarde', 'Noche']);
+  });
+});
+
 describe('materias de los horarios sin aula en el campus', () => {
   it('se suman con su comisión, sin repetir, cambian su comisión y su aula, y se quitan', async () => {
     const { sumarMateriaDeLaFacultad, elegirComisionDeExtra, guardarAulaDeExtra, quitarMateriaDeLaFacultad } = await import('./mio');
@@ -441,6 +466,15 @@ describe('materias de los horarios sin aula en el campus', () => {
     expect(mioActual().horario.extras[0]).toMatchObject({ comision: null, aulas: {} });
     quitarMateriaDeLaFacultad(id);
     expect(mioActual().horario.extras).toEqual([]);
+  });
+
+  it('several added in the same millisecond each stay, with their own number', async () => {
+    const { sumarMateriaDeLaFacultad } = await import('./mio');
+    const ahora = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    const ids = ['Física II', 'Inglés II', 'Sistemas Operativos'].map((m) => sumarMateriaDeLaFacultad(m, '2K01'));
+    ahora.mockRestore();
+    expect(new Set(ids).size).toBe(3);
+    expect(mioActual().horario.extras.map((x) => x.materia)).toEqual(['Física II', 'Inglés II', 'Sistemas Operativos']);
   });
 
   it('lo que llega de un archivo pasa por el saneo', () => {

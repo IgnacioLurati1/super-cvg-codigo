@@ -1,0 +1,664 @@
+/* «Organizar comisiones» (Organizar.jsx), by steps: career, subjects, when, options. The week of an option is the one of
+   Tu horario (SemanaDeClases, horario.css); only what this page adds lives here, with its own prefix. */
+
+.organizar__intro {
+  max-width: 40rem;
+  margin: -8px 0 28px;
+  color: var(--texto-suave);
+}
+
+.organizar__ayuda {
+  max-width: 40rem;
+  margin: 8px 0 0;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+
+/* ---------- The steps ---------- */
+
+.organizar-pasos {
+  max-width: 56rem;
+  scroll-margin-top: calc(var(--alto-cabecera) + 16px);
+  /* When a step grows, the page stays where it was instead of following the fixed footer down. */
+  overflow-anchor: none;
+}
+
+.organizar-paso {
+  padding: 24px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  animation: organizar-entra 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.organizar-paso--atras {
+  animation-name: organizar-vuelve;
+}
+
+@keyframes organizar-entra {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes organizar-vuelve {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+.organizar-paso__titulo {
+  margin: 0 0 6px;
+  font-size: var(--t-h2);
+}
+
+.organizar-paso__titulo:focus {
+  outline: none;
+}
+
+.organizar-paso__titulo:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+
+.organizar-paso__ayuda {
+  max-width: 40rem;
+  margin: 0 0 16px;
+  color: var(--texto-suave);
+}
+
+.organizar-paso__nota {
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radio-control);
+  background: var(--fondo-aviso);
+}
+
+.organizar-paso__grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.organizar-paso__grilla--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+.organizar-paso__grilla--dos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin-top: 0;
+}
+
+.organizar-paso__dias {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.organizar-campo {
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+.organizar-campo__titulo {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
+/* ---------- A choice as a card: chosen, it takes the action's color and a filled mark ---------- */
+
+.organizar-eleccion {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+}
+
+.organizar-eleccion:active {
+  transform: scale(0.98);
+}
+
+.organizar-eleccion input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.organizar-eleccion__marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 2px solid var(--borde-control);
+  border-radius: 6px;
+  color: transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.organizar-eleccion:has(input[type='radio']) .organizar-eleccion__marca {
+  border-radius: 50%;
+}
+
+.organizar-eleccion__texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.organizar-eleccion__titulo {
+  font-weight: 600;
+}
+
+.organizar-eleccion__detalle {
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+
+.organizar-eleccion[data-elegida] {
+  border-color: var(--accion);
+  background: color-mix(in srgb, var(--accion) 12%, var(--superficie));
+  box-shadow: inset 0 0 0 1px var(--accion);
+}
+
+.organizar-eleccion[data-elegida] .organizar-eleccion__marca {
+  border-color: var(--accion);
+  background: var(--accion);
+  color: var(--accion-texto);
+}
+
+.organizar-eleccion:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.organizar-eleccion:has(input[aria-disabled='true']) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* A day you don't want to go: crossed out, not ticked, so it doesn't read as «I go». */
+.organizar-eleccion[data-cruz][data-elegida] {
+  border-color: var(--error);
+  background: color-mix(in srgb, var(--error) 12%, var(--superficie));
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.organizar-eleccion[data-cruz][data-elegida] .organizar-eleccion__marca {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--superficie);
+}
+
+.organizar-eleccion[data-cruz][data-elegida] .organizar-eleccion__titulo {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .organizar-eleccion:not([data-elegida]):hover {
+    border-color: var(--accion);
+  }
+}
+
+/* The days, short: centered, without the second line. */
+.organizar-paso__dias .organizar-eleccion {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+/* ---------- The subjects ---------- */
+
+.organizar-materias__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+.organizar-materias__buscar {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.organizar-materias__buscar input {
+  width: 100%;
+}
+
+.organizar-interruptor {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.organizar-materias__elegidas {
+  margin: 0 0 16px;
+}
+
+.organizar-materias__cuenta {
+  margin: 0 0 8px;
+  font-weight: 700;
+}
+
+.organizar-materias__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.organizar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px 4px 12px;
+  border: 1px solid var(--accion);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accion) 12%, var(--superficie));
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--t-chica);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.organizar-chip--mas {
+  border-style: dashed;
+  background: none;
+  font-weight: 700;
+}
+
+.organizar-chip:active {
+  transform: scale(0.96);
+}
+
+.organizar-chip:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.organizar-anio {
+  border-top: 1px solid var(--borde);
+}
+
+.organizar-anio__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.organizar-anio__cuenta {
+  color: var(--texto-suave);
+  font-weight: 400;
+  font-size: var(--t-chica);
+  font-variant-numeric: lining-nums;
+}
+
+.organizar-anio__materias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- The footer: where you are and the way on, always at hand ---------- */
+
+.organizar-pie {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+  margin-bottom: 12px;
+  padding: 10px 10px 10px 18px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.organizar-pie__resumen {
+  flex: 1 1 12rem;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+
+.organizar-pie__falta {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.organizar-pie__botones {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  /* The options in one row that slides sideways, so the week stays close. */
+  .organizar__opciones {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding: 2px 14px 8px;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 14px;
+  }
+
+  .organizar__opciones .tipos__opcion {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .organizar-paso {
+    padding: 18px 14px;
+  }
+
+  .organizar-paso__dias {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .organizar-paso__grilla--tres {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .organizar-pie__botones > .boton {
+    flex: 1 1 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organizar-paso,
+  .organizar-paso--atras {
+    animation-name: organizar-funde;
+  }
+
+  .organizar-eleccion,
+  .organizar-eleccion__marca,
+  .organizar-chip {
+    transition: none;
+  }
+}
+
+@keyframes organizar-funde {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- The options ---------- */
+
+.organizar__avisos {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.organizar__avisos li,
+.organizar__aviso {
+  max-width: 48rem;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--aviso);
+  border-radius: var(--radio-control);
+  background: var(--fondo-aviso);
+}
+
+.organizar__opciones {
+  margin-bottom: 20px;
+}
+
+.organizar__opciones .tipos__opcion {
+  padding-block: 8px;
+  text-align: left;
+}
+
+.organizar__opcion {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.organizar__opcion > :first-child {
+  font-weight: 700;
+}
+
+.organizar__opcion-dato {
+  font-size: var(--t-chica);
+  font-variant-numeric: lining-nums;
+}
+
+.organizar__resumen {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.organizar__subtitulo {
+  margin: 8px 0 12px;
+  font-size: var(--t-h3);
+}
+
+.organizar__elegidas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.organizar__elegida {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.organizar__elegida[data-resaltada] {
+  border-color: var(--accion);
+  box-shadow: 0 0 0 1px var(--accion);
+}
+
+.organizar__elegida-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+}
+
+.organizar__elegida-materia {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.organizar__codigo {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+}
+
+.organizar__dato {
+  margin: 2px 0 0;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+
+.organizar__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* The buttons of a commission at the bottom of its card, so cards side by side line up. */
+.organizar__elegida > .organizar__acciones {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.organizar__descartar {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borde);
+}
+
+.organizar__descartar fieldset {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+
+.organizar__descartar legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.organizar__usar {
+  margin-bottom: 32px;
+}
+
+/* ---------- Electives and the ones taken out ---------- */
+
+.organizar__electivas {
+  margin-bottom: 28px;
+  border-top: 1px solid var(--borde);
+}
+
+.organizar__electivas-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.organizar__lista-electivas,
+.organizar__descartadas ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.organizar__lista-electivas li,
+.organizar__descartadas li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.organizar__lista-electivas .organizar__dato {
+  grid-column: 1;
+}
+
+.organizar__lista-electivas .boton {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.organizar__electiva {
+  font-weight: 700;
+}
+
+.organizar__descartadas summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organizar__elegida {
+    transition: none;
+  }
+}
+
+/* What folds (a year, the electives) shows it with a chevron that turns when open. */
+:is(.organizar-anio__titulo, .organizar__electivas-titulo) {
+  list-style: none;
+}
+
+:is(.organizar-anio__titulo, .organizar__electivas-titulo)::-webkit-details-marker {
+  display: none;
+}
+
+:is(.organizar-anio__titulo, .organizar__electivas-titulo)::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 4px 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms ease-out;
+}
+
+:is(.organizar-anio, .organizar__electivas)[open] > summary::after {
+  transform: translateY(3px) rotate(225deg);
+}
+
+:is(.organizar-anio__titulo, .organizar__electivas-titulo) > :first-child {
+  margin-right: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.organizar-anio__titulo, .organizar__electivas-titulo)::after {
+    transition: none;
+  }
+}
+
+/* With the tab key, what gets the focus never stays under the fixed footer. */
+html:has(.organizar-pie) {
+  scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom));
+}

@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { getStroke } from 'perfect-freehand';
 import { ANCHO_MARCADOR, COLORES_TINTA, cortarTrazo, ESCALA, GROSORES_TINTA, TAMANOS_TINTA, textoDeTinta, tintaPorPagina, tocaTinta, trazoDesdePixeles } from '../../lib/tinta';
+import { caminoDeTrazo, contornoDe, lineaDe } from '../../lib/tintaDibujo';
 import { paginaEn } from './geometria';
 import './tinta.css';
 
@@ -40,25 +40,9 @@ const caminos = new WeakMap();
 function caminoDe(t, proporcion) {
   const visto = caminos.get(t);
   if (visto?.proporcion === proporcion) return visto.d;
-  const puntos = [];
-  for (let i = 0; i + 1 < t.p.length; i += 2) puntos.push([t.p[i], t.p[i + 1] * proporcion]);
-  const d = t.h === 'm' ? lineaDe(puntos) : contornoDe(puntos, GROSORES_TINTA[t.g] * ESCALA);
+  const d = caminoDeTrazo(t, proporcion);
   caminos.set(t, { proporcion, d });
   return d;
-}
-
-const lineaDe = (puntos) => puntos.map(([x, y], i) => `${i ? 'L' : 'M'}${Math.round(x)},${Math.round(y)}`).join('');
-
-function contornoDe(puntos, grosor) {
-  const borde = getStroke(puntos, { size: grosor * 1.7, thinning: 0.45, smoothing: 0.55, streamline: 0.35, simulatePressure: true, last: true });
-  if (!borde.length) return '';
-  let d = `M${borde[0][0].toFixed(1)},${borde[0][1].toFixed(1)}Q`;
-  for (let i = 0; i < borde.length; i++) {
-    const [x0, y0] = borde[i];
-    const [x1, y1] = borde[(i + 1) % borde.length];
-    d += `${x0.toFixed(1)},${y0.toFixed(1)} ${((x0 + x1) / 2).toFixed(1)},${((y0 + y1) / 2).toFixed(1)} `;
-  }
-  return `${d}Z`;
 }
 
 function Una({ t, proporcion }) {

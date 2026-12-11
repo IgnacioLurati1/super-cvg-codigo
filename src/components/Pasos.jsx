@@ -10,7 +10,7 @@ export default function Pasos({ pasos, actual, alElegir }) {
           <li key={nombre} className="pasos-guia__paso" data-estado={i < actual ? 'hecho' : i === actual ? 'actual' : 'falta'}>
             {i < actual ? (
               <button type="button" className="pasos-guia__boton" onClick={() => alElegir(i)}>
-                {nombre}
+                <span className="pasos-guia__nombre">{nombre}</span>
               </button>
             ) : (
               <span aria-current={i === actual ? 'step' : undefined}>{nombre}</span>

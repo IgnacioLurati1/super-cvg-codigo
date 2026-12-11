@@ -646,20 +646,140 @@ export function soloJson(texto) {
 
 /** The data of an exercise from Gemini, with «Usar Gemini» on: its JSON, as the model's. Without it (stopped, the day's
  * limit, Google busy), the model of the computer, if it's ready. */
-async function datosDeLaNube(id, mensajes, esquema) {
-  const control = new AbortController();
-  enLaNube.set(id, control);
+// Gemini has no form: the schema goes at the end of the question.
+function conEsquema(mensajes, esquema) {
   const ultimo = mensajes.at(-1);
-  const pedido = [
+  return [
     ...mensajes.slice(0, -1),
     { ...ultimo, content: `${ultimo.content}\n\nContestá solo con un objeto JSON que cumpla este esquema, sin nada más:\n${JSON.stringify(esquema)}` },
   ];
-  const texto = await preguntarNube(pedido, 'todo', { senal: control.signal });
+}
+
+async function datosDeLaNube(id, mensajes, esquema) {
+  const control = new AbortController();
+  enLaNube.set(id, control);
+  const texto = await preguntarNube(conEsquema(mensajes, esquema), 'todo', { senal: control.signal });
   enLaNube.delete(id);
   const json = soloJson(texto);
   if (json || control.signal.aborted) return json;
   const entrada = hilo.find((e) => e.id === id);
   return entrada?.estado === 'leyendo' ? datosDeLaCompu(id, mensajes, esquema) : null;
+}
+
+// The data asked apart from the talk (Repaso's correction of a card): they never show in the student's talk.
+let numeroDatosAparte = 0;
+
+// Waits while the computer is looked at, and looks at it if no one did in this tab. False if `senal` stopped it.
+async function computadoraRevisada(senal) {
+  if (estado.fase === 'quieto') revisar();
+  if (estado.fase !== 'revisando') return !senal?.aborted;
+  return new Promise((listo) => {
+    const ver = () => {
+      if (estado.fase === 'revisando' && !senal?.aborted) return;
+      avisados.delete(ver);
+      senal?.removeEventListener('abort', ver);
+      listo(!senal?.aborted);
+    };
+    avisados.add(ver);
+    senal?.addEventListener('abort', ver);
+  });
+}
+
+/**
+ * Asks for the JSON of a form (`esquema`) apart from the talk: Gemini with «Usar Gemini» and questions left today (one
+ * of the student's 15), and if it can't, the model of this computer when it's ready or in the browser (it loads). One
+ * request each. Resolves with { json, quien: 'gemini' | 'groq' | 'compu' | null, nube, fase, error }: `json` null when
+ * no one could or `senal` stopped it; `nube`, whether Gemini was asked (porQueNoNube says why it didn't answer); `fase`
+ * and `error`, of the model of this computer at the end.
+ */
+export async function datosAparte(mensajes, esquema, { senal } = {}) {
+  const nube = nubePara([]) === 'todo';
+  if (senal?.aborted) return { json: null, quien: null, nube: false, fase: estado.fase, error: estado.error };
+  if (nube) {
+    const ultimo = mensajes.at(-1);
+    const pedido = [
+      ...mensajes.slice(0, -1),
+      { ...ultimo, content: `${ultimo.content}\n\nContestá solo con un objeto JSON que cumpla este esquema, sin nada más:\n${JSON.stringify(esquema)}` },
+    ];
+    const json = soloJson(await preguntarNube(pedido, 'todo', { senal }));
+    if (json) return { json, quien: contestoGroq() ? 'groq' : 'gemini', nube, fase: estado.fase, error: estado.error };
+  }
+  if (senal?.aborted || !(await computadoraRevisada(senal))) return { json: null, quien: null, nube, fase: estado.fase, error: estado.error };
+  numeroDatosAparte += 1;
+  const id = `aparte-datos-${numeroDatosAparte}`;
+  const json = await new Promise((listo) => {
+    const dejar = () => {
+      alEstarListo.delete(id);
+      esperandoDatos.delete(id);
+      listo(null);
+    };
+    senal?.addEventListener('abort', dejar, { once: true });
+    const terminar = (texto) => {
+      senal?.removeEventListener('abort', dejar);
+      listo(texto);
+    };
+    const pedir = () => {
+      if (senal?.aborted) return;
+      esperandoDatos.set(id, terminar);
+      worker.postMessage({ tipo: 'extraer', id, mensajes, esquema });
+    };
+    if (!cuandoEsteListo(id, pedir, () => terminar(null))) terminar(null);
+  });
+  return { json, quien: json ? 'compu' : null, nube, fase: estado.fase, error: estado.error };
+}
+
+// ---------- Apart from the talk: the cards of Repaso (ArmarTarjetas.jsx) ----------
+
+/** Who would make cards now: 'nube' with «Usar Gemini» on and questions left today, 'compu' with the model in this
+ * browser (ready, or loading it first), or null. */
+export function quienArma() {
+  if (nubePara([]) === 'todo') return 'nube';
+  return ['listo', 'bajado', 'preparando'].includes(estado.fase) ? 'compu' : null;
+}
+
+/** The model's phase now, for what was waiting meanwhile. */
+export const faseDelModelo = () => estado.fase;
+
+/** Looks at the computer if it wasn't yet, and resolves with the model's phase once it's known. */
+export function revisarYEsperar() {
+  if (estado.fase === 'quieto') revisar();
+  return new Promise((listo) => {
+    const ver = () => {
+      if (['quieto', 'revisando'].includes(estado.fase)) return;
+      avisados.delete(ver);
+      listo(estado.fase);
+    };
+    avisados.add(ver);
+    ver();
+  });
+}
+
+/** The JSON of a form asked apart from the talk, by `por` ('nube' or 'compu', quienArma): its text, or null if it
+ * failed, the model couldn't load or `senal` stopped it. `largo`: the tokens the model of the computer may write. */
+export async function datosParaTarjetas(mensajes, esquema, { por, senal, largo = 600 } = {}) {
+  if (senal?.aborted) return null;
+  if (por === 'nube') return soloJson(await preguntarNube(conEsquema(mensajes, esquema), 'todo', { senal }));
+  if (por !== 'compu') return null;
+  numeroAparte += 1;
+  const id = `datos-${numeroAparte}`;
+  const soltarModelo = usar();
+  const texto = await new Promise((listo) => {
+    const alFrenar = () => {
+      alEstarListo.delete(id);
+      esperandoDatos.delete(id);
+      listo(null);
+    };
+    senal?.addEventListener('abort', alFrenar, { once: true });
+    const pedir = () => {
+      if (senal?.aborted) return listo(null);
+      esperandoDatos.set(id, listo);
+      worker.postMessage({ tipo: 'extraer', id, mensajes, esquema, largo });
+      return undefined;
+    };
+    if (!cuandoEsteListo(id, pedir, () => listo(null))) listo(null);
+  });
+  soltarModelo();
+  return texto;
 }
 
 /** The answer is a calculator with the data of the exercise: { slug, nombre, filas, datos } (calculos.js). */

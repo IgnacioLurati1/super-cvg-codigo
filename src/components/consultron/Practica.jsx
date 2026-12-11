@@ -1,37 +1,23 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAbrirPrevia } from '../Previa';
-import { cargarIndice, cargarMaterias } from '../../lib/campus';
+import { cargarMaterias } from '../../lib/campus';
+import { apuntesDe } from '../../lib/consultron/apuntes';
 import { elegirCalculo } from '../../lib/consultron/calculos';
-import { TODAS, dePropias, dondeBusca } from '../../lib/consultron/donde';
+import { TODAS } from '../../lib/consultron/donde';
 import { delSanto, buscarPiezas } from '../../lib/consultron/fuentes';
 import { alTerminar, empezar, entradaDe, pedirDatos, ponerPractica, ponerTrozo, sugerir, useConsultron } from '../../lib/consultron/motor';
 import { tarjetaDePractica } from '../../lib/repaso';
 import { cabeOtra, crearTarjeta } from '../../lib/repasoGuardado';
 import { ESQUEMA_PREGUNTA, claveDeTrozo, elegirTrozo, esquemaDeCorreccion, leerCorreccion, leerPregunta, materiaDelTema, pedidoDeCorreccion, pedidoDePregunta, sinRespuesta } from '../../lib/consultron/practica';
-import { leerPdfs, pdfsDe, textosDe } from '../../lib/indicePdf';
+import { leerPdfs, textosDe } from '../../lib/indicePdf';
 import { docDe } from '../../lib/lectura';
-import { estaOculto, mioActual, personalizar } from '../../lib/mio';
 
 // Practice with the notes, inside the talk: Consultron asks a question that comes from a real piece of the student's
 // notes, the student answers in the card, and the correction says what was there and what was missing, with the page.
 // The logic of the question and its check is in practica.js; the entry is one more of the talk (motor.js).
 
 const fino = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-/** The courses and the PDFs to practice with: a course of the student (of the campus or of their own, donde.js), or all
- * the ones in progress. The PDFs the student added on their own go with the campus ones. */
-async function apuntesDe(materia) {
-  const materias = await cargarMaterias();
-  const mio = mioActual();
-  const donde = dondeBusca(String(materia), materias, mio);
-  const contenido = donde.materias.length ? await cargarIndice(donde.materias) : [];
-  const nombres = Object.fromEntries([...materias.enCurso, ...materias.otras].map((m) => [m.id, m.nombre]));
-  const suyos = dePropias(donde.propias, { nombres }).archivos;
-  // One of their own goes by its name: for El Santo Resumen and for the title of the question.
-  const elegidas = donde.suya ? [{ nombre: donde.suya.nombre }] : donde.materias;
-  return { elegidas, pdfs: pdfsDe([...personalizar(contenido ?? [], mio).filter((i) => !estaOculto(mio, i)), ...suyos]) };
-}
 
 // The documents already read, to pick a piece when there's no theme. If none, a couple of the PDFs, by chance.
 async function docsParaPracticar(santo, pdfs, senal) {

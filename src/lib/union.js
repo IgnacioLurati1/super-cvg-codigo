@@ -63,6 +63,8 @@ export function piezas(mio) {
   for (const [id, clases] of Object.entries(mio?.horario?.aMano?.extras ?? {})) p[`hm/x/${id}`] = { clases };
   // A subject of the faculty without a campus course, whole: its name, commission and classrooms go together.
   for (const { id, ...resto } of mio?.horario?.extras ?? []) p[`x/${id}`] = resto;
+  // What was chosen in «Organizar comisiones», whole: the latest wins.
+  if (mio?.horario?.armador) p.ha = mio.horario.armador;
   // Each highlight of a PDF is an element, and so is the page where the student left it. Each bookmark too, by its
   // page: its value is when it was put (with its name, if it has one), so taking it off on one device is a deletion
   // the others learn, and renaming it is a change like any other.
@@ -189,6 +191,7 @@ export function armar(p) {
     else if ((r = /^hm\/c\/(\d+)$/.exec(k))) horario.aMano.cursos[r[1]] = v?.clases;
     else if ((r = /^hm\/x\/(\d+)$/.exec(k))) horario.aMano.extras[r[1]] = v?.clases;
     else if ((r = /^x\/(\d+)$/.exec(k))) horario.extras.push({ id: Number(r[1]), ...v });
+    else if (k === 'ha') horario.armador = v;
     else if ((r = /^e\/(\d+)$/.exec(k))) eventos.push({ id: Number(r[1]), ...v });
     else if ((r = /^c\/(\d+)$/.exec(k))) cursos[r[1]] = v;
     else if ((r = /^cc\/(\d+)$/.exec(k))) campus[r[1]] = v;

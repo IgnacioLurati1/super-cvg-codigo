@@ -3,7 +3,7 @@
 // Storage. The model's program (WebAssembly) comes from the site, /motores/consultron/; its weights, from Hugging Face,
 // pinned to one version.
 //
-// To it: `revisar` { pesos, programa }, `cargar` { lento }, `apurar`, `preguntar` { id, mensajes }, `extraer` { id, mensajes, esquema },
+// To it: `revisar` { pesos, programa }, `cargar` { lento }, `apurar`, `preguntar` { id, mensajes }, `extraer` { id, mensajes, esquema, largo },
 // `frenar`, `borrar`.
 // From it: `revision` { bajado }, `progreso` { fraccion, mb, segundos, fase: 'bajando' | 'preparando' }, `listo`,
 // `falla` { mensaje, nombre } (loading), `parte` { id, texto }, `fin` { id, frenado }, `falla-respuesta` { id, mensaje,
@@ -136,14 +136,15 @@ async function preguntar({ id, mensajes, humor = false, corto = false }) {
 
 // The data of an exercise for a calculator (calculos.js): the answer can only be the JSON of the form, so the model
 // can't name a field or an option that doesn't exist.
-async function extraer({ id, mensajes, esquema }) {
+async function extraer({ id, mensajes, esquema, largo }) {
   corriendo = id;
   let texto = '';
   try {
     const respuesta = await motor.chat.completions.create({
       messages: mensajes,
       temperature: 0,
-      max_tokens: 600,
+      // A list of cards (Repaso) is longer than the data of an exercise.
+      max_tokens: Math.min(2000, Number(largo) || 600),
       response_format: { type: 'json_object', schema: JSON.stringify(esquema) },
       extra_body: { enable_thinking: false },
     });

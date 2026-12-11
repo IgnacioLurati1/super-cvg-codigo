@@ -231,6 +231,17 @@ describe('the student\'s week', () => {
     expect(HORARIOS_DEMO.carreras.map((c) => notaDeCarrera(HORARIOS_DEMO, c))).toEqual([null, 'No abre «5V01 turno noche».']);
   });
 
+  it('in the sample mode, the real schedules with the sample ones added, each class still on its subject', async () => {
+    const { HORARIOS_DEMO } = await import('./demoHorario');
+    const { conLosDeEjemplo } = await import('./horarioDatos');
+    const { default: reales } = await import('../data/facultad/horarios.json');
+    const juntos = conLosDeEjemplo(reales, HORARIOS_DEMO);
+    expect(materiaDelCurso(juntos, 'Materia de ejemplo A')).toBe('Materia de ejemplo A');
+    expect(comisionesDeLaMateria(juntos, 'Ingeniería y calidad de ejemplo').map((c) => c.codigo)).toEqual(['3K01', '3K04', '3V01']);
+    expect(comisionesDeLaMateria(juntos, 'Física II').length).toBe(comisionesDeLaMateria(reales, 'Física II').length);
+    expect(juntos.comisiones.filter((c) => c.codigo === '3K01')).toHaveLength(1);
+  });
+
   it('says what goes on now and what comes next today', () => {
     const clases = [{ dia: 2, desde: 480, hasta: 600, nombre: 'A' }, { dia: 2, desde: 660, hasta: 720, nombre: 'B' }];
     const martes = (h, m) => new Date(2026, 10, 10, h, m);

@@ -14,6 +14,7 @@ import { leerAlAbrir } from '../lib/consultron/alAbrir';
 import { useEscritorio } from '../lib/consultron/panel';
 import { disenoEnPrueba, useDisenoEnPrueba } from '../lib/enPrueba';
 import { olvidarLaboratorio } from '../lib/laboratorio/pendiente';
+import { olvidarTarjetaPreparada } from '../lib/repasoPendiente';
 import { usePaginaQuieta } from '../lib/quieto';
 import { usePorMandarDeLaSesion } from '../lib/mensajesPorMandar';
 import { fijarUsuario } from '../lib/mio';
@@ -204,6 +205,7 @@ export default function Layout() {
       if (habiaSesion.current) olvidarPestanasSysacad();
       olvidarSysacad();
       olvidarLaboratorio();
+      olvidarTarjetaPreparada();
       // The board photos not saved yet, too.
       import('../lib/pizarron/sesion').then((m) => m.olvidarPizarron()).catch(() => {});
       // The design being tried goes with the session: the next one sees their own.

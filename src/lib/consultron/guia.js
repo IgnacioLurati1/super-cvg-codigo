@@ -62,6 +62,12 @@ export const PANTALLAS = [
     palabras: 'horarios clases semana comisiones aula cursada cuatrimestre compartir horario',
   },
   {
+    ruta: '/horario/organizar',
+    nombre: 'Organizar comisiones',
+    texto: 'Desde Tu horario, con el botón «Mejor cursada», paso a paso. Elegís qué materias querés cursar, en qué turnos podés (uno solo o combinados) y qué días no querés ir, y te arma las comisiones que mejor te quedan: lo más pegado posible o menos días en la facu. Si una comisión no te sirve, tocás «No me sirve», decís por qué y se reorganiza sin ella. Con Sysacad Lindo muestra solo las que podés cursar. Al final te dice qué electivas te entran, y «Usar esta opción» la pasa a Tu horario. En Tu horario también ves las electivas que no chocan con tu semana.',
+    palabras: 'organizar armar comisiones horario turnos mañana tarde noche dias libres electivas profesor docente inscripcion cuatrimestre',
+  },
+  {
     ruta: '/horario/compartido',
     nombre: 'Horario compartido',
     texto: 'Se abre con el link que te pasa un compañero. Ves su semana al lado de la tuya, las clases que cursan juntos y los huecos en que los dos están libres. Podés pasarte a su comisión o sumar materias que no cursás, y antes te pregunta.',
@@ -107,8 +113,8 @@ export const PANTALLAS = [
   {
     ruta: '/repaso',
     nombre: 'Repaso',
-    texto: 'Tarjetas de estudio que escribís vos, con una pregunta y su respuesta, ordenadas por materia. Cada día te toca una ronda: ves la pregunta, das vuelta la tarjeta y decís cómo te fue. Lo que te cuesta vuelve antes y lo que sabés, más adelante. Las preguntas de práctica de Consultron se guardan como tarjeta. Consultron, abierto acá, lee tus tarjetas. En una ronda, si le pedís ayuda, te da una pista sin decirte la respuesta.',
-    palabras: 'repaso tarjetas flashcards memorizar estudiar repetir fichas preguntas respuestas olvidar',
+    texto: 'Tarjetas de estudio que escribís vos, con una pregunta y su respuesta, ordenadas por materia. Cada día te toca una ronda: ves la pregunta, das vuelta la tarjeta y decís cómo te fue. Lo que te cuesta vuelve antes y lo que sabés, más adelante. Una tarjeta puede llevar fórmulas entre signos $ (como $x^2$), código, que se prueba con «Probar en el Laboratorio», y una imagen, en la pregunta o en la respuesta. Las que salen de un apunte tienen «Ver en el apunte», que lo abre en su página. Las preguntas de práctica de Consultron se guardan como tarjeta. En «Armar tarjetas con Consultron» elegís una unidad o un PDF y Consultron te propone tarjetas para revisar, y en el lector de PDF «Tarjeta» sobre lo marcado abre una tarjeta sin salir del apunte: lo marcado va a la pregunta, lo que marques después a la respuesta, y las dos se pueden escribir o dar vuelta. «Recortar para una tarjeta» le suma un pedazo de la página como imagen. Consultron, abierto acá, lee tus tarjetas. En una ronda, si le pedís ayuda, te da una pista sin decirte la respuesta. También podés escribir la respuesta antes de dar vuelta la tarjeta y tocar «Corregir». Consultron te dice qué dijiste bien y qué te faltó, y te marca cómo te fue.',
+    palabras: 'repaso tarjetas flashcards memorizar estudiar repetir fichas preguntas respuestas olvidar formula codigo imagen apunte armar automaticas recortar hueco',
   },
   {
     ruta: '/laboratorio',
