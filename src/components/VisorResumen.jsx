@@ -34,15 +34,20 @@ const otraPestana = <span className="solo-lectores">, se abre en otra pestaña</
 const LECTOR_LOCAL = import.meta.env.DEV ? (import.meta.env.VITE_LECTOR_LOCAL ?? '') : '';
 const LECTOR = /^http:\/\/(localhost|127\.0\.0\.1):\d{1,5}\/visor\/$/.test(LECTOR_LOCAL) ? LECTOR_LOCAL : 'https://demo.lutastudios.com/visor/';
 const ESPERA_LECTOR = 10_000;
+// How long a summary in the reader stays under the wait at most once it was handed over (ConScripts).
+const MOSTRAR_IGUAL = 2500;
+// From the summary running to it drawn, with its own scripts done (ConScripts).
+const YA_DIBUJADO = 350;
 
 // While it comes: a sheet of the size of what is coming, with the container marked busy. Not a live region: it is born
-// with its text, and that is not announced.
-function Espera({ forma }) {
+// with its text, and that is not announced. An HTML waits with the UTN emblem instead (CargaUtn.jsx); a PDF has its
+// own sheet (lector/Espera.jsx).
+// `encima`: over a frame that is still drawing what it got, so its blank sheet never shows.
+function Espera({ forma, encima = false }) {
   return (
-    <div className={`visor__espera visor__espera--${forma}`} aria-busy="true">
+    <div className={`visor__espera visor__espera--${forma}${encima ? ' visor__espera--encima' : ''}`} aria-busy="true">
       <span className="solo-lectores">Abriendo el resumen</span>
-      <i aria-hidden="true" />
-      <CargaUtn />
+      {forma === 'html' ? <CargaUtn /> : <i aria-hidden="true" />}
     </div>
   );
 }
@@ -68,10 +73,10 @@ function Pdf({ r, enMesa, cabeza = null }) {
   const abierto = useTextoDe(r, useEnVisor());
   const resumenDelPdf = useMemo(() => ({ abierto, doc: `resumen:${r.id}`, fuente: fuenteDeResumen(r) }), [abierto, r]);
   if (error && !datos) return <>{cabeza}<ErrorConReintento texto={error} recargar={recargar} /></>;
-  if (!datos) return <>{cabeza}<EsperaLector emblema /></>;
+  if (!datos) return <>{cabeza}<EsperaLector /></>;
   return (
     <div className="visor__pdf">
-      <Suspense fallback={<>{cabeza}<EsperaLector emblema /></>}><VisorPdf blob={datos} nombre={r.titulo} doc={enMesa ? null : docDeResumen(r.id)} origen={{ materia: null, apunte: r.titulo }} resumen={resumenDelPdf} compartido={enMesa?.pdf ?? null} cabeza={cabeza} /></Suspense>
+      <Suspense fallback={<>{cabeza}<EsperaLector /></>}><VisorPdf blob={datos} nombre={r.titulo} doc={enMesa ? null : docDeResumen(r.id)} origen={{ materia: null, apunte: r.titulo }} resumen={resumenDelPdf} compartido={enMesa?.pdf ?? null} cabeza={cabeza} /></Suspense>
     </div>
   );
 }
@@ -150,6 +155,8 @@ function ConScripts({ r, html, alPreguntar, enMesa }) {
   const [fallo, setFallo] = useState(false);
   // Until its reader says it's ready, the sheet that waits: the frame loads behind it.
   const [listo, setListo] = useState(false);
+  // And until the summary is drawn in it (the reader's page is white): the frame takes its size hidden under the wait.
+  const [visto, setVisto] = useState(false);
   // Its frame is of another origin: the table reads its text from the HTML, and nothing follows its scroll. The
   // reader's frame (`lector`) once it has the summary: it tells where the pointer is (enVivo/punterosDelLector.js).
   const alListo = enMesa?.alListo;
@@ -181,16 +188,47 @@ function ConScripts({ r, html, alPreguntar, enMesa }) {
     return soltar;
   }, [html, titulo, vez, fallo]);
 
+  // The reader says nothing once it has drawn the summary. It answers where pointers go (enVivo/punterosDelLector.js)
+  // only once the summary's document is running: asked with none, the first answer means it is there. It is shown a
+  // moment later: a summary with its own dark mode starts white and turns dark with its scripts (Simulación, 60 ms
+  // after the answer on a computer). A reader that never answers is shown anyway.
+  useEffect(() => {
+    if (!listo || visto || fallo) return undefined;
+    const el = marco.current;
+    let cuadro = 0;
+    let espera = null;
+    const oir = (e) => {
+      if (e.source !== el?.contentWindow || e.data?.tipo !== 'visor-ubicados') return;
+      soltar();
+      espera = setTimeout(() => { cuadro = requestAnimationFrame(() => setVisto(true)); }, YA_DIBUJADO);
+    };
+    const preguntar = () => el?.contentWindow?.postMessage({ tipo: 'ubicar-punteros', lista: [] }, '*');
+    const cada = setInterval(preguntar, 80);
+    const tope = setTimeout(() => { soltar(); setVisto(true); }, MOSTRAR_IGUAL);
+    function soltar() {
+      clearInterval(cada);
+      clearTimeout(tope);
+      window.removeEventListener('message', oir);
+    }
+    window.addEventListener('message', oir);
+    preguntar();
+    return () => {
+      soltar();
+      clearTimeout(espera);
+      cancelAnimationFrame(cuadro);
+    };
+  }, [listo, visto, fallo, vez]);
+
   if (fallo) {
-    return <SinLector r={r} reintentar={() => { setFallo(false); setListo(false); setVez((v) => v + 1); }} />;
+    return <SinLector r={r} reintentar={() => { setFallo(false); setListo(false); setVisto(false); setVez((v) => v + 1); }} />;
   }
   return (
     <>
-      {!listo && <Espera forma="html" />}
+      {!visto && <Espera forma="html" encima={listo} />}
       <iframe
       key={vez}
       ref={marco}
-        className={`visor__marco visor__marco--scripts${listo ? '' : ' visor__marco--esperando'}`}
+        className={`visor__marco visor__marco--scripts${listo ? (visto ? '' : ' visor__marco--oculto') : ' visor__marco--esperando'}`}
         title={titulo}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
@@ -296,6 +334,8 @@ function Html({ r, alPreguntar, enMesa, letra = SIN_LETRA }) {
   const marco = useRef(null);
   const { sel, cargado, ocultar, soltar } = useSeleccionEnMarco(marco, Boolean(alPreguntar));
   const [carga, setCarga] = useState(0);
+  // Hidden under the wait until it loads: the frame is white before its summary is drawn.
+  const [visto, setVisto] = useState(false);
   // Only on a phone (with `letra`): elsewhere the frame is left as it comes.
   useMarcoTactil(marco, { ...letra, carga: letra === SIN_LETRA ? 0 : carga });
   // With Consultron beside it (EnVisor.jsx, --lado-consultron), its content stays where it was while it fits
@@ -317,6 +357,7 @@ function Html({ r, alPreguntar, enMesa, letra = SIN_LETRA }) {
   const alCargar = () => {
     cargado();
     setCarga((n) => n + 1);
+    requestAnimationFrame(() => setVisto(true));
     const doc = marco.current?.contentDocument;
     if (enMesa && doc) enMesa.alListo({ caja: doc.scrollingElement, texto: textoDeHtml(doc.documentElement.outerHTML) });
   };
@@ -343,9 +384,10 @@ function Html({ r, alPreguntar, enMesa, letra = SIN_LETRA }) {
           the summary's own scripts would run as Super CVG, with the student's key and data at hand (and could even
           take the sandbox off its own frame). Without allow-scripts nothing in it runs (documentoAislado takes the
           scripts out too), so its origin gives it no power. Guarded by VisorResumen.test.js. */}
+      {!visto && <Espera forma="html" encima />}
       <iframe
         ref={marco}
-        className="visor__marco"
+        className={`visor__marco${visto ? '' : ' visor__marco--oculto'}`}
         title={`Resumen: ${r.titulo}`}
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"

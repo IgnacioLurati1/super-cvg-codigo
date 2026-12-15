@@ -523,11 +523,13 @@ const SANTO_HTML = '<!doctype html><html><head><title>Final</title><script>paren
 // An HTML whose scripts El Santo Resumen lets run: what it shows, it writes itself.
 const SANTO_JS = '<!doctype html><html><body><p id="hecho">Sin correr</p><script>document.getElementById("hecho").textContent = "Armado por sus scripts";'
   + 'try { parent.parent.document.title = "robado"; } catch {}</script></body></html>';
-// A stand-in for El Santo Resumen's reader (demo-sitio/visor of the panel): it says it is ready and runs what it gets
-// in a frame of its own. The real one is tested in the panel; here only how Super CVG talks to it.
+// A stand-in for El Santo Resumen's reader (demo-sitio/visor of the panel): it says it is ready, runs what it gets
+// in a frame of its own and, once it has it, answers where pointers go (Super CVG asks with none to know the summary is
+// there). The real one is tested in the panel; here only how Super CVG talks to it.
 const VISOR_FALSO = '<!doctype html><html><body style="margin:0"><iframe id="m" sandbox="allow-scripts" title="Resumen" style="border:0;width:100%;height:100vh"></iframe><script>'
   + 'addEventListener("message", (e) => { if (e.source === parent && e.data && e.data.tipo === "resumen") document.getElementById("m").srcdoc = e.data.html;'
-  + ' if (e.source === parent && e.data && e.data.tipo === "soltar-seleccion") document.body.dataset.soltado = "si"; });'
+  + ' if (e.source === parent && e.data && e.data.tipo === "soltar-seleccion") document.body.dataset.soltado = "si";'
+  + ' if (e.source === parent && e.data && e.data.tipo === "ubicar-punteros" && document.getElementById("m").srcdoc) parent.postMessage({ tipo: "visor-ubicados", lista: [] }, "*"); });'
   + 'parent.postMessage({ tipo: "visor-listo" }, "*");</script></body></html>';
 const SANTO_VISTA = { texto: 'Memoria virtual.\n\nPaginación por demanda con TLB.\nReemplazo LRU y FIFO.', cortado: true };
 const SANTO_CONSEJOS = {

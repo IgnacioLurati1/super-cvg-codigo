@@ -171,7 +171,7 @@ export default function VisorPdf({ blob, partes = null, nombre = 'documento.pdf'
   if (!estado.pdf) {
     // A PDF by parts that can't open without connection: it opens by itself when the connection comes back.
     if (red.sinRed) return <>{cabeza}<p className="previa__aviso lector__error" role="status">Este PDF no quedó guardado. Abrilo con internet.</p></>;
-    return <>{cabeza}<EsperaLector emblema={Boolean(resumen)} /></>;
+    return <>{cabeza}<EsperaLector /></>;
   }
   return <Lector pdf={estado.pdf} base={estado.base} partes={partes} nombre={nombre} doc={doc} inicio={inicio} origen={origen} fuente={fuente} resumen={resumen} compartido={compartido} cabeza={cabeza} />;
 }

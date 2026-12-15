@@ -122,12 +122,6 @@
   filter: var(--pdf-sepia);
 }
 
-/* A summary of El Santo Resumen: the UTN emblem in the middle of what is in sight, over the blank sheet (Espera.jsx). */
-.lector__marco > .carga-utn {
-  position: absolute;
-  inset: 0;
-}
-
 @keyframes lector-brillo {
   from {
     background-position: 100% 0, 0 0;

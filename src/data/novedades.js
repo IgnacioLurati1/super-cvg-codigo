@@ -26,7 +26,8 @@ export const NOVEDADES = [
       'En la pizarra de una sesión en vivo, lo que alguien escribe en un texto los demás lo ven mientras lo escribe, sin esperar al Enter.',
       'Consultron ya arma tarjetas de Repaso con los resúmenes que suben los alumnos a El Santo Resumen, en PDF o en HTML.',
       'En esos PDF también andan «Tarjeta» y «Recortar para una tarjeta» del lector.',
-      'Mientras se abre un resumen de El Santo Resumen aparece el logo de la UTN, con una luz del color de tu diseño.',
+      'Mientras se abre un resumen en HTML de El Santo Resumen aparece el logo de la UTN, con una luz del color de tu diseño.',
+      'Esos resúmenes ya no pegan un fogonazo blanco antes de aparecer.',
     ],
   },
   {

@@ -1034,23 +1034,15 @@ html:has(.visor[open]) {
   margin: 0;
 }
 
-/* While it comes: a page of the shape of what is coming, with the soft shine of the other skeletons. */
-/* The sheet still, with the UTN emblem over it in the middle of what is in sight (CargaUtn.jsx): its light is what moves. */
-.visor__espera {
-  position: relative;
-}
-
+/* While it comes: a page of the shape of what is coming, with the soft shine of the other skeletons. An HTML, the UTN
+   emblem in the middle instead (CargaUtn.jsx). */
 .visor__espera i {
   display: block;
   aspect-ratio: 1 / 1.3;
   border-radius: var(--radio-control);
-  background: color-mix(in srgb, var(--texto) 8%, transparent);
-}
-
-.visor__espera > .carga-utn {
-  position: absolute;
-  inset: 0;
-  max-height: 100vh;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--texto) 6%, transparent) 50%, transparent 100%)
+    0 0 / 200% 100% no-repeat, color-mix(in srgb, var(--texto) 8%, transparent);
+  animation: esqueleto-brillo 1.4s linear infinite;
 }
 
 .visor__espera--html {
@@ -1060,10 +1052,20 @@ html:has(.visor[open]) {
   max-width: none;
 }
 
-.visor__espera--html i {
+.visor__espera--html > .carga-utn {
   height: 100%;
-  aspect-ratio: auto;
-  border-radius: 0;
+}
+
+/* Over the frame that is still drawing its summary (VisorResumen.jsx): the frame keeps its size, hidden. */
+.visor__espera--encima {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--fondo);
+}
+
+.visor__marco--oculto {
+  opacity: 0;
 }
 
 .visor__espera--vista i {
@@ -1073,5 +1075,9 @@ html:has(.visor[open]) {
 @media (prefers-reduced-motion: reduce) {
   .visor {
     transition: none;
+  }
+
+  .visor__espera i {
+    animation: none;
   }
 }

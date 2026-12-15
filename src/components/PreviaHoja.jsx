@@ -152,7 +152,7 @@ function PreviaArchivo({ item, pie = null, cerrar = null }) {
             <button type="button" className="boton boton--secundario" onClick={() => setAMano(true)}>Cargar vista previa</button>
           </div>
         )}
-        {seVe && pedida && cargando && !vino && (pdf ? <EsperaLector emblema={Boolean(item.resumenId)} /> : <p className="previa__aviso" role="status">Cargando la vista previa</p>)}
+        {seVe && pedida && cargando && !vino && (pdf ? <EsperaLector /> : <p className="previa__aviso" role="status">Cargando la vista previa</p>)}
         {seVe && error === FRENADO && item.drive && !vino && (
           <VisorDeGoogle nodo={item.drive.nodo} nombre={item.nombre} nota="Google frenó las descargas por un rato. Mientras tanto, lo ves con el visor de Google." />
         )}
@@ -163,7 +163,7 @@ function PreviaArchivo({ item, pie = null, cerrar = null }) {
             <button type="button" className="boton boton--secundario" onClick={recargar}>Probar de nuevo</button>
           </div>
         )}
-        {pdf && (blob || partes) && !fallo && <Suspense fallback={<EsperaLector emblema={Boolean(item.resumenId)} />}><VisorPdf blob={blob} partes={partes} nombre={item.archivo} doc={docDe(item)} inicio={item.abrirEn ?? null} origen={origenDe(item)} fuente={fuenteDe(item)} /></Suspense>}
+        {pdf && (blob || partes) && !fallo && <Suspense fallback={<EsperaLector />}><VisorPdf blob={blob} partes={partes} nombre={item.archivo} doc={docDe(item)} inicio={item.abrirEn ?? null} origen={origenDe(item)} fuente={fuenteDe(item)} /></Suspense>}
         {imagen && blob && <Imagen blob={blob} item={item} />}
         {otra === 'html' && blob && <VistaHtml blob={blob} nombre={item.nombre} />}
         {otra === 'presentacion' && blob && <VistaPresentacion blob={blob} />}
