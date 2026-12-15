@@ -10,8 +10,9 @@ import { cifrar, descifrar, derivar } from './codigo';
 //   of El Santo Resumen's project out of trouble.
 // The channel is behind `canal` (canal.js), so the tests run without a server.
 
-// A message bigger than this goes in parts, each encrypted on its own.
-export const TROZO = 60 * 1024;
+// A message bigger than this goes in parts, each encrypted on its own. A part of a file (sesion.js) fits in one; in base64
+// it stays under canal.js's 200000 characters and Realtime's 256 KB.
+export const TROZO = 100 * 1024;
 // Realtime gets at most this many messages a second from this browser; the small ones go first.
 export const POR_SEGUNDO = 6;
 // The direct connection, if it is not open by then, is left for later.
@@ -20,6 +21,8 @@ const REINTENTOS_DIRECTA = 3;
 // Parts of a message that never complete are dropped.
 const VIDA_PARTES = 60000;
 const MAX_PENDIENTE = 30 * 1024 * 1024;
+// Counted with the 60 KB parts of before 15/12, which a page still open with that version sends.
+const MAX_TROZOS = Math.ceil(MAX_PENDIENTE / (60 * 1024));
 // What may wait in a direct connection before sending more (the browser closes it past 16 MB).
 const LLENO = 2 * 1024 * 1024;
 const DATOS = 0;
@@ -94,7 +97,7 @@ export async function abrirRed({ codigo, canal: crearCanal, directa = typeof RTC
     const i = dec.readVarUint(d);
     const n = dec.readVarUint(d);
     const trozo = dec.readVarUint8Array(d);
-    if (de === yo || (para && para !== yo) || n === 0 || i >= n || n > Math.ceil(MAX_PENDIENTE / TROZO)) return;
+    if (de === yo || (para && para !== yo) || n === 0 || i >= n || n > MAX_TROZOS) return;
     let entero = trozo;
     if (n > 1) {
       const clave = `${de}:${id}`;
@@ -255,6 +258,8 @@ export async function abrirRed({ codigo, canal: crearCanal, directa = typeof RTC
     estado,
     /** Whether there is a direct connection with `id`, open now. */
     directaCon: abiertaCon,
+    /** About how long until `n` more messages leave through Realtime, after what is already waiting. */
+    demoraRealtime: (n) => ((urgentes.length + lentos.length + n) * 1000) / POR_SEGUNDO,
     mandar(bytes, para) {
       if (cerrada || cerrando) return salida;
       // One after the other: what was sent first, goes first.

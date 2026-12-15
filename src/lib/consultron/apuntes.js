@@ -1,4 +1,6 @@
 import { cargarIndice, cargarMaterias } from '../campus';
+import { cargarBanco, resumenDe } from '../santoResumen';
+import { traerPdf } from '../verResumen';
 import { pdfsDe } from '../indicePdf';
 import { estaOculto, mioActual, personalizar } from '../mio';
 import { dePropias, dondeBusca } from './donde';
@@ -18,3 +20,17 @@ export async function apuntesDe(materia) {
   const elegidas = donde.suya ? [{ nombre: donde.suya.nombre }] : donde.materias;
   return { elegidas, pdfs: pdfsDe([...personalizar(contenido ?? [], mio).filter((i) => !estaOculto(mio, i)), ...suyos]) };
 }
+
+/** The summaries in PDF that students published in El Santo Resumen for a course, by its name, as files to read
+ * (`traer` downloads it through santoResumen's service). None if the course isn't one of El Santo Resumen. */
+export async function resumenesDe(nombre, { banco = cargarBanco, bajar = traerPdf } = {}) {
+  const slug = resumenDe(nombre ?? '')?.slug;
+  if (!slug) return [];
+  const lista = await banco(slug);
+  return lista
+    .filter((r) => r.formato === 'pdf' && r.materia === slug)
+    .map((r) => ({ id: `r-${r.id}`, tipo: 'archivo', nombre: r.titulo, archivo: `${r.titulo}.pdf`, mime: 'application/pdf', seccion: SECCION_SANTO, resumenId: r.id, traer: () => bajar(r.id) }));
+}
+
+/** Where the summaries of El Santo Resumen go among the units. */
+export const SECCION_SANTO = 'Resúmenes de El Santo Resumen';

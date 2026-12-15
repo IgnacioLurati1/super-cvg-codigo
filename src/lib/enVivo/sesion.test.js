@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TROZO } from './red';
 import { crearSesion, redesLocales, CADA_CAMBIOS, CADA_CONCIENCIA, ESPERA_FIN, ESPERA_MESA, ESPERA_NADIE, GRACIA, PARTE_ARCHIVO, TOPE_MESA } from './sesion';
 
 const abiertas = [];
@@ -47,6 +48,11 @@ function conRecarga({ cuantos = 1, directa = true } = {}) {
     },
   };
 }
+
+
+it('una parte de un archivo, con su encabezado, va en un solo mensaje de la red', () => {
+  expect(PARTE_ARCHIVO + 1024).toBeLessThanOrEqual(TROZO);
+});
 
 describe('sesión en vivo', () => {
   it('quien recargó no aparece dos veces: su yo de antes, que otro le reenvía, no cuenta', async () => {
@@ -140,6 +146,60 @@ describe('sesión en vivo', () => {
     expect(llego.type).toBe('application/pdf');
     expect(c.archivos.estado(id).tiene).toBe(false);
   });
+
+  it('sin conexión directa, una foto que piden varios sale una sola vez por Realtime y les llega a todos', async () => {
+    const redes = redesLocales(4);
+    redes.forEach((r) => {
+      r.directa = false;
+    });
+    const [a, b, c, d] = redes.map((red, k) => crearSesion({ red, yo: { nombre: `Alumno ${k}`, color: '#123456' } }));
+    abiertas.push(a, b, c, d);
+    const partes = [];
+    const mandarDeA = redes[0].mandar;
+    redes[0].mandar = (bytes, para) => {
+      if (bytes[0] === 5) partes.push(para);
+      mandarDeA(bytes, para);
+    };
+    await esperar(CADA_CONCIENCIA + 50);
+    const bytes = new Uint8Array(PARTE_ARCHIVO * 3 + 10).map((_, i) => i % 251);
+    const id = a.archivos.compartir(new Blob([bytes], { type: 'image/png' }), 'foto.png');
+    await esperar(CADA_CONCIENCIA + 50);
+    const [deB, deC] = await Promise.all([b.archivos.pedir(id, a.yo.id), c.archivos.pedir(id, a.yo.id)]);
+    expect(new Uint8Array(await deB.arrayBuffer())).toEqual(bytes);
+    expect(new Uint8Array(await deC.arrayBuffer())).toEqual(bytes);
+    // One copy, to everyone: who did not ask lets it pass.
+    expect(partes).toEqual([undefined, undefined, undefined, undefined]);
+    expect(d.archivos.estado(id).tiene).toBe(false);
+  });
+
+  it('a quien le faltan partes de la copia que pasó, se le mandan solo esas', async () => {
+    const redes = redesLocales(2);
+    redes.forEach((r) => {
+      r.directa = false;
+    });
+    const [a, b] = redes.map((red, k) => crearSesion({ red, yo: { nombre: `Alumno ${k}`, color: '#123456' } }));
+    abiertas.push(a, b);
+    const partes = [];
+    let perder = new Set([1, 2]);
+    const mandarDeA = redes[0].mandar;
+    redes[0].mandar = (bytes, para) => {
+      if (bytes[0] === 5) {
+        // The part's number, after the file's id (16 characters and their length).
+        const i = bytes[18];
+        partes.push(i);
+        if (perder.delete(i)) return;
+      }
+      mandarDeA(bytes, para);
+    };
+    await esperar(CADA_CONCIENCIA + 50);
+    const bytes = new Uint8Array(PARTE_ARCHIVO * 3 + 10).map((_, i) => i % 251);
+    const id = a.archivos.compartir(new Blob([bytes], { type: 'image/png' }), 'foto.png');
+    await esperar(CADA_CONCIENCIA + 50);
+    const llego = await b.archivos.pedir(id, a.yo.id);
+    expect(new Uint8Array(await llego.arrayBuffer())).toEqual(bytes);
+    expect(partes).toEqual([0, 1, 2, 3, 1, 2]);
+    perder = new Set();
+  }, 15000);
 
   it('recargar no es irse: sigue siendo la misma persona, que vuelve dentro del rato de gracia', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });

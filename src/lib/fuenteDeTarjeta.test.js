@@ -31,4 +31,18 @@ describe('«Ver en el apunte»', () => {
     expect(materias).not.toHaveBeenCalled();
     expect(await itemDeFuente({ doc: 'azzzz9999', pagina: 2 }, { materias, mio })).toBeNull();
   });
+
+  it('a summary of El Santo Resumen, from its bank, downloaded only when it opens', async () => {
+    const id = '0b6f2a8e-1c11-4d0a-9a51-2f6a8b1c0d01';
+    const banco = vi.fn(async () => [{ id, titulo: 'Resumen del 1° parcial', formato: 'pdf', materiaNombre: 'Sistemas Operativos' }]);
+    const bajar = vi.fn(async () => new Blob(['%PDF-']));
+    const materias = vi.fn();
+    const item = await itemDeFuente({ doc: 'r0b6f2a8e1c114d0a9a512f6a8b1c0d01', pagina: 3 }, { materias, banco, bajar, mio: { propias: [] } });
+    expect(item).toMatchObject({ resumenId: id, archivo: 'Resumen del 1° parcial.pdf', abrirEn: { pagina: 3 } });
+    expect(bajar).not.toHaveBeenCalled();
+    await item.traer();
+    expect(bajar).toHaveBeenCalledWith(id);
+    expect(materias).not.toHaveBeenCalled();
+    expect(await itemDeFuente({ doc: 'r00000000000000000000000000000000', pagina: 1 }, { materias, banco, bajar, mio: { propias: [] } })).toBeNull();
+  });
 });

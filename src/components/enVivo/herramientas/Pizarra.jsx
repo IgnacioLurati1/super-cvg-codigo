@@ -1,7 +1,7 @@
 import { cloneElement, memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as Y from 'yjs';
 import { caminoTrazo, COLORES, pizarraEnPng, punta } from './pizarraDibujo';
-import { agregar, apilar, apilarVarios, borrar, borrarCerca, caja, cambiarTamano, cambiarTexto, cambiarVarios, dentroDe, GROSORES, leerElementos, MAX_NOMBRE_IMAGEN, MAX_PUNTOS, MAX_TEXTO, moverVarios, TAMANOS, textoPizarra, toca } from '../../../lib/enVivo/pizarra';
+import { agregar, apilar, apilarVarios, borrar, borrarCerca, caja, cambiarTamano, cambiarTexto, cambiarVarios, dentroDe, escribiendoDe, GROSORES, leerElementos, MAX_NOMBRE_IMAGEN, MAX_PUNTOS, MAX_TEXTO, moverVarios, TAMANOS, textoPizarra, toca } from '../../../lib/enVivo/pizarra';
 import { fotoDe, imagenesDe, prepararFoto, useFotos } from './pizarraFotos';
 import { atajo } from '../../../lib/enVivo/menuContextual';
 import { useMenuContextual } from './MenuContextual';
@@ -251,13 +251,25 @@ export default function Pizarra({ mesa }) {
     return () => el.removeEventListener('wheel', rueda);
   });
 
-  // --- My pointer, for the others: every so often, and gone when it leaves the sheet.
+  // --- My pointer, for the others: every so often, and gone when it leaves the sheet. With it, the text being written
+  // (`e`), so they see it as it is typed and not only on Enter.
   const ultimoPuntero = useRef(0);
+  const marca = useRef({ puntero: null, e: null });
+  const publicar = (cambio) => {
+    const m = { ...marca.current, ...cambio };
+    marca.current = m;
+    marcar(m.puntero || m.e ? { ...m.puntero, ...(m.e ? { e: m.e } : {}) } : null);
+  };
   const marcarPuntero = (wx, wy, ahora) => {
     if (ahora - ultimoPuntero.current < CADA_PUNTERO) return;
     ultimoPuntero.current = ahora;
-    marcar({ x: Math.round(wx), y: Math.round(wy) });
+    publicar({ puntero: { x: Math.round(wx), y: Math.round(wy) } });
   };
+  const textoEscrito = escribiendo && { x: escribiendo.x, y: escribiendo.y, s: escribiendo.s, c: escribiendo.c ?? color, tam: escribiendo.tam ?? grosor, ...(escribiendo.id ? { id: escribiendo.id } : {}) };
+  const marcaTexto = JSON.stringify(textoEscrito ?? null);
+  useEffect(() => {
+    publicar({ e: JSON.parse(marcaTexto) });
+  }, [marcaTexto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => marcar(null), [marcar]);
 
   // The eraser rubs along the way from where it was, so a quick stroke leaves nothing behind.
@@ -624,6 +636,14 @@ export default function Pizarra({ mesa }) {
     return [{ id: o.id, nombre: o.nombre || 'Alguien', color: colorSeguro(o.color), x, y }];
   });
 
+  // What the others are writing, as they type it: their text where it goes, and the one they write again hidden.
+  const otros = mesa.otros;
+  const escritosOtros = useMemo(() => otros.flatMap((o) => {
+    const w = escribiendoDe(o.h?.e);
+    return w ? [{ ...w, quien: o.id }] : [];
+  }), [otros]);
+  const reescritosOtros = useMemo(() => new Set(escritosOtros.map((w) => w.id).filter(Boolean)), [escritosOtros]);
+
   // The field opens with the focus and the caret at the end of what it says.
   const alAbrirCampo = (c) => {
     if (!c || c.dataset.abierto) return;
@@ -639,8 +659,8 @@ export default function Pizarra({ mesa }) {
   };
   const fotoDel = (el) => (el.t === 'imagen' ? fotos.get(el.archivo) ?? null : null);
   const dibujos = useMemo(
-    () => elementos.filter((el) => el.id !== editado).map((el) => <Elemento key={el.id} el={el} ajeno={ajenos.has(el.id)} foto={el.t === 'imagen' ? fotos.get(el.archivo) ?? null : null} />),
-    [elementos, editado, ajenos, fotos],
+    () => elementos.filter((el) => el.id !== editado && !reescritosOtros.has(el.id)).map((el) => <Elemento key={el.id} el={el} ajeno={ajenos.has(el.id)} foto={el.t === 'imagen' ? fotos.get(el.archivo) ?? null : null} />),
+    [elementos, editado, ajenos, fotos, reescritosOtros],
   );
   const arrastrados = new Set(arrastre?.ids ?? []);
   const marcosElegidos = elegidosEl.map((el) => {
@@ -713,7 +733,7 @@ export default function Pizarra({ mesa }) {
         onPointerMove={alMover}
         onPointerUp={alSoltar}
         onPointerCancel={alSoltar}
-        onPointerLeave={() => marcar(null)}
+        onPointerLeave={() => publicar({ puntero: null })}
         onKeyDown={alTeclear}
         onPaste={alPegar}
         onDragOver={(e) => {
@@ -746,6 +766,7 @@ export default function Pizarra({ mesa }) {
                 height={Math.abs(rectangulo.y2 - rectangulo.y1)}
               />
             )}
+            {escritosOtros.map((w) => w.el && <Elemento key={`escribe-${w.quien}`} el={w.el} ajeno />)}
             {enCurso && <Elemento el={enCurso.t === 'trazo' ? { ...enCurso, p: enCurso.p.length > 2 ? enCurso.p : [...enCurso.p, enCurso.p[0] + 0.1, enCurso.p[1]] } : enCurso} />}
           </g>
         </svg>

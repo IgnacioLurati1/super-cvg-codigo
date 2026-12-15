@@ -4,7 +4,7 @@ import Campo from './Campo';
 import ElegirMateria from './ElegirMateria';
 import { TextoDeTarjeta } from './FichaDeRepaso';
 import { useUI } from './ui';
-import { apuntesDe } from '../lib/consultron/apuntes';
+import { apuntesDe, resumenesDe } from '../lib/consultron/apuntes';
 import { datosParaTarjetas, faseDelModelo, quienArma, revisarYEsperar, useConsultron } from '../lib/consultron/motor';
 import { porQueNoNube, quedanHoy, usaGemini, usePermisosNube } from '../lib/consultron/nube';
 import { ESQUEMA_TARJETAS, LARGO_COMPU, LETRAS, MAX_ARMADAS, leerTarjetas, lotesDeTarjetas, pedidoDeTarjetas } from '../lib/consultron/tarjetas';
@@ -24,12 +24,13 @@ const PDF_POR_UNIDAD = 8;
 
 const cuantas = (n) => (n === 1 ? '1 tarjeta' : `${n} tarjetas`);
 
-/** The PDFs of a course by unit (its campus section or its category), in their order. */
+/** The PDFs of a course by unit (its campus section or its category), in their order; the summaries of El Santo
+ * Resumen, together at the end. */
 function porUnidad(pdfs) {
   const unidades = new Map();
   for (const p of pdfs) {
-    const clave = `${p.propio ? 'p' : 'c'}:${p.seccionId ?? p.seccion ?? ''}`;
-    if (!unidades.has(clave)) unidades.set(clave, { valor: `u${unidades.size}`, nombre: p.seccion || 'Sin unidad', pdfs: [] });
+    const clave = p.resumenId ? 'santo' : `${p.propio ? 'p' : 'c'}:${p.seccionId ?? p.seccion ?? ''}`;
+    if (!unidades.has(clave)) unidades.set(clave, { valor: `u${unidades.size}`, nombre: p.seccion || 'Sin unidad', santo: Boolean(p.resumenId), pdfs: [] });
     unidades.get(clave).pdfs.push(p);
   }
   return [...unidades.values()];
@@ -129,12 +130,16 @@ export default function ArmarTarjetas({ materias }) {
   const items = useRef(new Map());
   const elegir = useRef(null);
 
-  // The units and PDFs of a course: one read of its contents (conCache), when it is chosen.
+  // The units and PDFs of a course: one read of its contents (conCache), when it is chosen. With them, the summaries
+  // students published in El Santo Resumen for it: if it doesn't answer, the course's own go alone.
   useEffect(() => {
     if (materia === null) return undefined;
     let vivo = true;
     apuntesDe(comoBusca(materia))
-      .then(({ pdfs }) => vivo && setFuentes({ materia, unidades: porUnidad(pdfs) }))
+      .then(async ({ pdfs, elegidas }) => {
+        const santo = elegidas.length === 1 ? await resumenesDe(elegidas[0].nombre).catch(() => []) : [];
+        if (vivo) setFuentes({ materia, unidades: porUnidad([...pdfs, ...santo]) });
+      })
       .catch(() => vivo && setFuentes({ materia, error: true }));
     return () => {
       vivo = false;
@@ -313,7 +318,7 @@ export default function ArmarTarjetas({ materias }) {
                   <option value="">{materia === null ? 'Primero, la materia' : !listas ? 'Buscando los apuntes…' : listas.error ? 'No se pudieron traer' : unidades.length ? 'Elegí una unidad o un PDF' : 'No tiene PDF'}</option>
                   {unidades.map((u) => (
                     <optgroup key={u.valor} label={u.nombre}>
-                      {u.pdfs.length > 1 && <option value={u.valor}>Toda la unidad, {Math.min(u.pdfs.length, PDF_POR_UNIDAD)} PDF</option>}
+                      {u.pdfs.length > 1 && <option value={u.valor}>{u.santo ? 'Todos' : 'Toda la unidad'}, {Math.min(u.pdfs.length, PDF_POR_UNIDAD)} PDF</option>}
                       {u.pdfs.map((p) => <option key={docDe(p)} value={`d${docDe(p)}`}>{p.nombre}</option>)}
                     </optgroup>
                   ))}

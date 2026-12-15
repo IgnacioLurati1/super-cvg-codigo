@@ -8,6 +8,17 @@ export const PENDIENTES = [];
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-15',
+    titulo: 'Arreglos',
+    funciones: [],
+    arreglos: [
+      'En una sesión en vivo, la foto que alguien pone en la pizarra les llega a los demás mucho más rápido, sin recargar.',
+      'En la pizarra de una sesión en vivo, lo que alguien escribe en un texto los demás lo ven mientras lo escribe, sin esperar al Enter.',
+      'Consultron ya arma tarjetas de Repaso con los resúmenes que suben los alumnos a El Santo Resumen.',
+      'En esos resúmenes también andan «Tarjeta» y «Recortar para una tarjeta» del lector de PDF.',
+    ],
+  },
+  {
     fecha: '2026-12-11',
     titulo: 'Tarjetas y mejor cursada',
     funciones: [

@@ -74,6 +74,15 @@ export function limpiar(id, v) {
 
 const limpios = new WeakMap();
 
+/** What someone is writing, from their mark (`e`: { x, y, s, c, tam, id? }), to show it before they finish: { id, el }
+ * (`id`: the text they are writing again, hidden meanwhile; `el`: what they wrote so far, null if nothing), or null. */
+export function escribiendoDe(e) {
+  if (!e || typeof e !== 'object') return null;
+  const id = typeof e.id === 'string' && e.id.length <= 20 ? e.id : null;
+  const el = limpiar('escribiendo', { t: 'texto', c: e.c, tam: e.tam, x: e.x, y: e.y, s: e.s });
+  return id || el ? { id, el } : null;
+}
+
 /** Everything on the board, from the back to the front. Reads at most a few more than the top. */
 export function leerElementos(datos) {
   const lista = [];

@@ -10,6 +10,8 @@ import * as dec from 'lib0/decoding';
 //   red.mandar(bytes, para?)     to everyone, or only to `para`
 //   red.alRecibir(fn(bytes, de)) every message that arrives (already decrypted, whole)
 //   red.alCambiarPares(fn(ids))  who is connected now, without this browser
+//   red.directaCon?.(id)         whether there is a direct connection with `id` (or only Realtime)
+//   red.demoraRealtime?.(n)      ms until n more messages leave through Realtime
 //   red.cerrar()
 //
 // Nothing here is kept anywhere: when the last one leaves, the session is gone.
@@ -40,11 +42,17 @@ export const CADA_CAMBIOS = 150;
 export const CADA_CONCIENCIA = 300;
 // Whoever ends the session for everyone waits for the others to leave on hearing it, at most this long.
 export const ESPERA_FIN = 3000;
-// A file goes in parts of this size, and no file above the top.
-export const PARTE_ARCHIVO = 48 * 1024;
+// A file goes in parts of this size (one message of red.js each, under its TROZO), and no file above the top.
+export const PARTE_ARCHIVO = 96 * 1024;
 export const MAX_ARCHIVO = 25 * 1024 * 1024;
-// Who does not answer for a file in this time, someone else is asked.
+// Counted with the 48 KB parts of before 15/12: a page still open with that version keeps sending them.
+const MAX_PARTES = Math.ceil(MAX_ARCHIVO / (48 * 1024));
+// Who does not answer for a file in this time, someone else is asked; with some parts here, this long without more.
 const ESPERA_ARCHIVO = 8000;
+const SILENCIO_PARTES = 3000;
+const MIRAR_ARCHIVO = 1000;
+// A part sent through Realtime is not sent again until the queue had time to let it out, and this much more.
+const MARGEN_DIFUNDIDO = 3000;
 // A file nobody here has: said once the others had this long to say they have it.
 export const ESPERA_NADIE = 3000;
 // How many files each one says they have (`t` in the awareness), the newest.
@@ -189,12 +197,27 @@ export function crearSesion({ red, yo, nueva = false }) {
     return { tiene: Boolean(a?.blob), parte: a?.recibidas ?? 0, de: a?.n ?? 0, hay, nadie };
   };
   const anunciar = () => conciencia.setLocalStateField('t', [...archivos].filter(([, a]) => a.blob).map(([id]) => id).slice(-MAX_TENGO));
-  async function mandarArchivo(id, para) {
+  // By a direct connection, only to whoever asked. Without one it goes through Realtime, which passes it to everyone
+  // anyway: one copy for all who wait for it (each takes it only if it asked), and no part again while it is on its
+  // way. A copy for each, and another on each new ask, piled up in the queue: with a few people a photo took a minute.
+  // `faltan`: the parts whoever asks is still missing (they caught the rest of a copy that went by); none: all.
+  async function mandarArchivo(id, para, faltan = null) {
     const a = archivos.get(id);
     if (!a?.blob) return;
+    const n = Math.max(1, Math.ceil(a.blob.size / PARTE_ARCHIVO));
+    let cuales = faltan?.length ? [...new Set(faltan)].filter((i) => i < n) : [...Array(n).keys()];
+    // Someone not among those here yet (Realtime's list comes later): only to them.
+    const aTodos = pares.has(para) && !directa(para);
+    if (aTodos) {
+      const ahora = Date.now();
+      a.enCamino ??= new Map();
+      cuales = cuales.filter((i) => !(a.enCamino.get(i) > ahora));
+      const hasta = ahora + (red.demoraRealtime?.(cuales.length) ?? 0) + MARGEN_DIFUNDIDO;
+      cuales.forEach((i) => a.enCamino.set(i, hasta));
+    }
+    if (!cuales.length) return;
     const bytes = new Uint8Array(await a.blob.arrayBuffer());
-    const n = Math.max(1, Math.ceil(bytes.length / PARTE_ARCHIVO));
-    for (let i = 0; i < n; i += 1) {
+    for (const i of cuales) {
       mandar(marco(PARTE, (e) => {
         enc.writeVarString(e, id);
         enc.writeVarUint(e, i);
@@ -202,13 +225,18 @@ export function crearSesion({ red, yo, nueva = false }) {
         enc.writeVarString(e, a.nombre);
         enc.writeVarString(e, a.tipo);
         enc.writeVarUint8Array(e, bytes.subarray(i * PARTE_ARCHIVO, (i + 1) * PARTE_ARCHIVO));
-      }), para);
+      }), aTodos ? undefined : para);
     }
   }
-  const pedirA = (id, dueno, quien) => mandar(marco(PEDIR, (e) => {
+  // With some parts already here, only the others (a browser from before reads up to `dueno` and sends them all).
+  const pedirA = (id, dueno, quien, faltan = []) => mandar(marco(PEDIR, (e) => {
     enc.writeVarString(e, id);
     enc.writeVarString(e, dueno ?? '');
+    if (!faltan.length) return;
+    enc.writeVarUint(e, faltan.length);
+    faltan.forEach((i) => enc.writeVarUint(e, i));
   }), quien);
+  const faltantes = (a) => (a.partes ? [...a.partes.keys()].filter((i) => !a.partes[i]) : []);
   const directa = (r) => Boolean(red.directaCon?.(r));
   // One of those who have it, at random so that several share the load (`otro`: not the last one asked). Only by a
   // direct connection while nobody here is looking at it.
@@ -224,8 +252,8 @@ export function crearSesion({ red, yo, nueva = false }) {
     const otros = otro ? quienes.filter((r) => r !== a.a) : quienes;
     const lista = otros.length ? otros : quienes;
     a.a = lista[Math.floor(Math.random() * lista.length)];
-    a.ultimoVisto = a.recibidas ?? 0;
-    pedirA(id, a.dueno, a.a);
+    a.movido = Date.now();
+    pedirA(id, a.dueno, a.a, faltantes(a));
   }
   // Nobody asked yet, or whoever was asked no longer has it here: asked again when who has it changes.
   function repedir() {
@@ -244,16 +272,15 @@ export function crearSesion({ red, yo, nueva = false }) {
     // Already on its way; or brought in the background with nobody to ask, and looked at now: by any way.
     if (yaPedido && (!espera || a.a)) return;
     pedirle(id);
-    // Nothing came in a while: someone else.
+    // Nothing came in a while: someone else. Some parts and then quiet: the copy went by, the missing ones.
     const vigilar = () => {
       const b = archivos.get(id);
       if (!b || b.blob || cerrada) return;
-      if ((b.recibidas ?? 0) === (b.ultimoVisto ?? 0)) pedirle(id, true);
-      b.ultimoVisto = b.recibidas ?? 0;
-      b.reloj = setTimeout(vigilar, ESPERA_ARCHIVO);
+      if (Date.now() - (b.movido ?? 0) >= (b.recibidas ? SILENCIO_PARTES : ESPERA_ARCHIVO)) pedirle(id, true);
+      b.reloj = setTimeout(vigilar, MIRAR_ARCHIVO);
     };
     clearTimeout(a.reloj);
-    a.reloj = setTimeout(vigilar, ESPERA_ARCHIVO);
+    a.reloj = setTimeout(vigilar, MIRAR_ARCHIVO);
     despues(avisar, ESPERA_NADIE + 50);
   }
   // Each file on the table, as soon as it shows up (`traer`).
@@ -327,7 +354,14 @@ export function crearSesion({ red, yo, nueva = false }) {
         aw.applyAwarenessUpdate(conciencia, dec.readVarUint8Array(d), red);
       } else if (tipo === PEDIR) {
         const id = dec.readVarString(d);
-        if (archivos.get(id)?.blob) mandarArchivo(id, de);
+        dec.readVarString(d);
+        let faltan = null;
+        if (dec.hasContent(d)) {
+          const cuantas = dec.readVarUint(d);
+          if (cuantas > MAX_PARTES) return;
+          faltan = Array.from({ length: cuantas }, () => dec.readVarUint(d));
+        }
+        if (archivos.get(id)?.blob) mandarArchivo(id, de, faltan);
       } else if (tipo === PARTE) {
         const id = dec.readVarString(d);
         const i = dec.readVarUint(d);
@@ -337,7 +371,7 @@ export function crearSesion({ red, yo, nueva = false }) {
         const parte = dec.readVarUint8Array(d);
         const a = archivos.get(id);
         // Only what this browser asked for: the rest of the parts pass by.
-        if (!a || a.blob || !(a.esperas.length || a.quiere) || n >Math.ceil(MAX_ARCHIVO / PARTE_ARCHIVO) || i >= n) return;
+        if (!a || a.blob || !(a.esperas.length || a.quiere) || n > MAX_PARTES || i >= n) return;
         if (!a.partes || a.n !== n) {
           a.partes = new Array(n);
           a.n = n;
@@ -346,6 +380,7 @@ export function crearSesion({ red, yo, nueva = false }) {
         if (a.partes[i]) return;
         a.partes[i] = parte.slice();
         a.recibidas += 1;
+        a.movido = Date.now();
         a.nombre = nombre.slice(0, 200);
         a.tipo = tipoArchivo.slice(0, 100);
         if (a.recibidas === n) {

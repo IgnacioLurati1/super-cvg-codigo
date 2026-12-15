@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { EditorView } from '@codemirror/view';
-import { crearSesion, redesLocales, CADA_CAMBIOS } from '../../../lib/enVivo/sesion';
+import { crearSesion, redesLocales, CADA_CAMBIOS, CADA_CONCIENCIA } from '../../../lib/enVivo/sesion';
 import { elegirCalculadora } from '../../../lib/enVivo/calculadoraCompartida';
 import { usePestana } from '../usePestana';
 import { UIProvider } from '../../ui';
@@ -178,6 +178,53 @@ describe('herramientas de la mesa en pantalla', () => {
       puntero('pointerup', 5000, 5000);
     });
     expect(caja.querySelectorAll('.vpiz-elegido')).toHaveLength(2);
+  });
+
+  it('Pizarra: lo que escribe uno en un texto lo ve el otro mientras lo escribe, no recién con Enter', async () => {
+    const { cajas, sesiones } = await dos(Pizarra);
+    const mapa = sesiones[0].doc.getMap('h:p1');
+    await act(async () => agregar(mapa, { t: 'texto', c: 0, tam: 1, x: 300, y: 300, s: 'Viejo' }, {}));
+    await esperar();
+    const [ana, beto] = cajas;
+    const textos = (caja) => [...caja.querySelectorAll('.vpiz-svg text.vpiz-texto')].map((t) => t.textContent);
+    await act(async () => [...ana.querySelectorAll('.vh-barra button')].find((b) => b.textContent.trim() === 'Texto').click());
+    const hoja = ana.querySelector('.vpiz-hoja');
+    hoja.setPointerCapture ??= () => {};
+    const puntero = (tipo, x, y) => hoja.dispatchEvent(new MouseEvent(tipo, { bubbles: true, clientX: x, clientY: y, button: 0, buttons: 1 }));
+    // A new one, where nothing is.
+    await act(async () => {
+      puntero('pointerdown', 100, 100);
+      puntero('pointerup', 100, 100);
+    });
+    const campo = ana.querySelector('.vpiz-escribir');
+    expect(campo).toBeTruthy();
+    await act(async () => escribir(campo, 'Hola'));
+    await esperar(CADA_CONCIENCIA + 200);
+    expect(textos(beto)).toEqual(['Viejo', 'Hola']);
+    expect(leerElementos(sesiones[1].doc.getMap('h:p1'))).toHaveLength(1);
+    await act(async () => escribir(campo, 'Hola Beto'));
+    await esperar(CADA_CONCIENCIA + 200);
+    expect(textos(beto)).toEqual(['Viejo', 'Hola Beto']);
+    // Escape: it was never written, and it goes from the other's too.
+    await act(async () => campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await esperar(CADA_CONCIENCIA + 200);
+    expect(textos(beto)).toEqual(['Viejo']);
+
+    // One already there, written again: the other sees the new words in its place, not both.
+    // The camera starts at -40, -40: the text at 300, 300 is at 340, 340 on the sheet.
+    await act(async () => {
+      puntero('pointerdown', 345, 335);
+      puntero('pointerup', 345, 335);
+    });
+    const otra = ana.querySelector('.vpiz-escribir');
+    expect(otra?.value).toBe('Viejo');
+    await act(async () => escribir(otra, 'Nuevo'));
+    await esperar(CADA_CONCIENCIA + 200);
+    expect(textos(beto)).toEqual(['Nuevo']);
+    await act(async () => otra.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    await esperar(CADA_CONCIENCIA + 200);
+    expect(textos(beto)).toEqual(['Nuevo']);
+    expect(leerElementos(sesiones[1].doc.getMap('h:p1')).map((el) => el.s)).toEqual(['Nuevo']);
   });
 
   it('Calculadora: los datos que carga uno los ve el otro', async () => {

@@ -1028,9 +1028,9 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
   };
 
   // Cards of Repaso from this file, made without leaving it: what is marked goes to the question or the answer of a
-  // card floating over the pages, and a crop of a page to its side. Only a file of the campus or one of the student's
-  // own, with its page: those «Ver en el apunte» finds again.
-  const paraTarjeta = Boolean(doc) && !compartido && /^(\d|a)/.test(doc);
+  // card floating over the pages, and a crop of a page to its side. Only a file of the campus, one of the student's own
+  // or a summary of El Santo Resumen, with its page: those «Ver en el apunte» finds again.
+  const paraTarjeta = Boolean(doc) && !compartido && /^(\d|a|r)/.test(doc);
   const cambiarTarjeta = (cambios) => {
     setFaltaTarjeta('');
     setTarjeta((t) => (t ? { ...t, ...cambios } : t));

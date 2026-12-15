@@ -34,6 +34,7 @@ export function docDeResumen(id) {
 /** The key of the file an item opens, or null if it has none (then nothing of it is kept). */
 export function docDe(item) {
   if (!item) return null;
+  if (typeof item.resumenId === 'string') return docDeResumen(item.resumenId);
   if (typeof item.archivoId === 'string' && /^[0-9a-z]{8,32}$/.test(item.archivoId)) return `a${item.archivoId}`;
   if (item.propio || item.origen === 'classroom' || !Number.isSafeInteger(item.materiaId) || typeof item.clave !== 'string') return null;
   const k = `${item.materiaId}-${item.clave}`;
