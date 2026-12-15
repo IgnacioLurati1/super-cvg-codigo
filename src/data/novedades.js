@@ -27,7 +27,7 @@ export const NOVEDADES = [
       'Consultron ya arma tarjetas de Repaso con los resúmenes que suben los alumnos a El Santo Resumen, en PDF o en HTML.',
       'En esos PDF también andan «Tarjeta» y «Recortar para una tarjeta» del lector.',
       'Mientras se abre un resumen en HTML de El Santo Resumen aparece el logo de la UTN, con una luz del color de tu diseño.',
-      'Esos resúmenes ya no pegan un fogonazo blanco antes de aparecer.',
+      'Esos resúmenes ya no pegan un fogonazo blanco antes de aparecer, y la luz del logo no vuelve a empezar a mitad de la carga.',
     ],
   },
   {

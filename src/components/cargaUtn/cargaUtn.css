@@ -54,14 +54,16 @@
   filter: drop-shadow(0 0 3px var(--carga-haz)) drop-shadow(0 0 8px color-mix(in srgb, var(--carga-haz) 60%, transparent));
 }
 
-/* With reduced motion (the system's or Configuración's), the emblem stays still, with the light stopped on its edge. */
+/* With reduced motion (the system's or Configuración's), the emblem stays still, with the light stopped on its edge.
+   Every emblem goes by the same clock (--carga-desfase, CargaUtn.jsx): one that takes another's place while the same
+   thing loads goes on from where the light was, instead of starting the lap again. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-movimiento='reducido'], [data-movimiento='ninguno']) .carga-utn__haz {
-    animation: carga-utn-haz 2.4s linear infinite;
+    animation: carga-utn-haz 2.4s linear var(--carga-desfase, 0s) infinite;
   }
 
   :root:not([data-movimiento='reducido'], [data-movimiento='ninguno']) .carga-utn__estela {
-    animation: carga-utn-estela 2.4s linear infinite;
+    animation: carga-utn-estela 2.4s linear var(--carga-desfase, 0s) infinite;
   }
 }
 
