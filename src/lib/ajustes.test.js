@@ -501,6 +501,14 @@ describe('public/ajustes.js', () => {
   const atributo = (a) => raiz.getAttribute(`data-${a}`);
   const variable = (v) => raiz.style.getPropertyValue(v);
 
+  it('los filtros del fondo, también sin el desenfoque para la luz del emblema de la UTN', () => {
+    aplicar({ fondoFiltro: 'sepia', fondoIntensidad: 60, fondoTono: 90, fondoDesenfoque: 50 });
+    expect(variable('--fondo-filtro')).toBe('sepia(0.6) hue-rotate(90deg) blur(var(--fondo-desenfoque))');
+    expect(variable('--fondo-filtro-color')).toBe('sepia(0.6) hue-rotate(90deg)');
+    aplicar({ fondoDesenfoque: 50 });
+    expect(variable('--fondo-filtro-color')).toBe('');
+  });
+
   it('escribe cada opción válida igual que la lista de la pantalla', () => {
     for (const [clave, lista] of Object.entries(OPCIONES)) {
       for (const valor of lista) {

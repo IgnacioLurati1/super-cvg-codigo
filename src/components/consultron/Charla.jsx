@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ErrorConReintento } from '../Filas';
 import { useAbrirPrevia } from '../Previa';
@@ -28,7 +28,7 @@ import { esLenguaje } from '../../lib/laboratorio/lenguajes';
 import { modulosQueFaltan } from '../../lib/laboratorio/modulos';
 import { borradorEscrito, llevarAlLaboratorio } from '../../lib/laboratorio/pendiente';
 import { cancelarLectura, cuentaDe, leerPdfs, pdfsDe, textosDe, useIndicePdf } from '../../lib/indicePdf';
-import { estaOculto, personalizar, useMio } from '../../lib/mio';
+import { estaOculto, mioActual, personalizar, useMio } from '../../lib/mio';
 import { usePropias } from '../../lib/propias';
 import { useConsulta } from '../../lib/useConsulta';
 import Formula from './Formula';
@@ -37,6 +37,11 @@ import { AdjuntosCaja, AdjuntosPregunta, BotonAdjuntar, Marcado, ProblemasAdjunt
 import Charlas from './Charlas';
 import { ArmarPractica, EntradaPractica, practicar } from './Practica';
 import { pidePractica } from '../../lib/consultron/practica';
+import { pideTarjetas } from '../../lib/consultron/tarjetasEnCharla';
+
+// Cards of Repaso asked in the talk: Repaso's chooser and list come only when one is asked for.
+const deTarjetas = () => import('./TarjetasEnCharla');
+const EntradaTarjetas = lazy(() => deTarjetas().then((m) => ({ default: m.EntradaTarjetas })));
 
 // The talk with Consultron, the same in the big screen and in the corner: where it looks, the questions and their
 // answers, and the box to write. The questions of the visit are one (motor.js), whichever view shows them.
@@ -443,6 +448,8 @@ export const Entrada = memo(function Entrada({ entrada, ultima, refUltima, nivel
         <div className="consultron__cuerpo">
           {aviso ? (
             <p className="consultron__nota">{aviso}</p>
+          ) : entrada.tarjetas ? (
+            <Suspense fallback={<p className="consultron__nota" role="status">Leyendo tus apuntes…</p>}><EntradaTarjetas entrada={entrada} nivel={nivel} /></Suspense>
           ) : entrada.practica ? (
             <EntradaPractica entrada={entrada} ultima={ultima} nivel={nivel} abrirResumen={abrirResumen} ocupado={ocupado} />
           ) : entrada.estado === 'calculo' ? <Calculo calculo={entrada.calculo} alIr={alIr} /> : <Respuesta entrada={entrada} abrirResumen={abrirResumen} nivel={nivel} alIr={alIr} sinSalir={sinSalir} />}
@@ -453,7 +460,7 @@ export const Entrada = memo(function Entrada({ entrada, ultima, refUltima, nivel
               <Link to={`/calculadoras/${entrada.sugerida.slug}`} onClick={alIr}>Probalo en la calculadora de {entrada.sugerida.nombre}</Link>
             </p>
           )}
-          {entrada.estado === 'listo' && entrada.texto && (
+          {entrada.estado === 'listo' && entrada.texto && !entrada.tarjetas && (
             <div className="consultron__acciones">
               <Copiar texto={entrada.texto} />
               <Escuchar texto={entrada.texto} />
@@ -728,6 +735,12 @@ export default function Charla({ inicial = TODAS, nivel = 2, compacta = false, a
     const id = empezar(texto, donde, [...conCita, ...suyos.map((a) => ({ id: a.id, nombre: a.nombre, clase: a.clase, url: a.url }))], { enResumen });
     if (conCita.length) alSoltarMarcado?.();
     if (!compacta && !enPagina) requestAnimationFrame(() => ultima.current?.scrollIntoView({ block: 'start', behavior: suave() }));
+    // «Haceme tarjetas de normalización»: cards of Repaso, made and checked here (TarjetasEnCharla.jsx).
+    const tarjetas = !suyos.length && !elMarcado && pideTarjetas(texto);
+    if (tarjetas) {
+      deTarjetas().then((m) => m.tarjetasEnCharla({ id, materia, tema: tarjetas.tema, esto: tarjetas.esto, abierto: abierto ?? null, propias: mioActual().propias }));
+      return;
+    }
     // «Tomame preguntas de Redes»: a practice question from the notes (Practica.jsx).
     const pide = !suyos.length && !elMarcado && pidePractica(texto);
     if (pide) {

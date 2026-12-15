@@ -859,6 +859,12 @@ export function ponerPractica(id, practica, estado) {
   cambiarEntrada(id, (e) => ({ practica: { ...e.practica, ...practica }, ...(estado ? { estado } : {}) }));
 }
 
+/** Cards of Repaso asked in the talk (TarjetasEnCharla.jsx): what changes of its `tarjetas`, kept in memory only (the
+ * talk keeps the entry's `texto`), and its state and text. */
+export function ponerTarjetas(id, tarjetas, { estado, texto } = {}) {
+  cambiarEntrada(id, (e) => ({ tarjetas: { ...e.tarjetas, ...tarjetas }, ...(estado ? { estado } : {}), ...(texto !== undefined ? { texto } : {}) }));
+}
+
 /** An entry of the talk as it is now, or undefined. */
 export const entradaDe = (id) => hilo.find((e) => e.id === id);
 

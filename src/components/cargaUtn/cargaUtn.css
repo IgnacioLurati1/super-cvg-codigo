@@ -1,0 +1,87 @@
+/* The placeholder of the Universo UTNiano (Universo UTNiano Kit, universo/carga-utn/carga-utn.css), with this site's
+   colors: the emblem dark as in the kit, whatever the theme, and the light that goes around it in the design's color
+   (--titulo-fin, the glow of the strong version, or the main color) through the background's filters without their blur
+   (--fondo-filtro-color, public/ajustes.js). */
+.carga-utn {
+  --carga-color: var(--titulo-fin, var(--accion));
+  /* The same hue, in a middle light: a navy design color would get lost in the dark emblem, a pale one in the white
+     sheet around it. */
+  --carga-haz: color-mix(in srgb, var(--carga-color) 70%, white);
+  --carga-haz: oklch(from var(--carga-color) clamp(0.6, l, 0.76) max(c, 0.08) h);
+  --carga-emblema: #0d0f14;
+  --carga-borde: rgb(255 255 255 / 0.16);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.carga-utn svg {
+  width: clamp(72px, 9vw, 112px);
+  height: auto;
+  overflow: visible;
+}
+
+.carga-utn__base {
+  fill: var(--carga-emblema);
+  stroke: var(--carga-borde);
+  stroke-width: 0.8;
+}
+
+.carga-utn__luz {
+  filter: var(--fondo-filtro-color, none);
+}
+
+.carga-utn__estela,
+.carga-utn__haz {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carga-utn__estela {
+  stroke: color-mix(in srgb, var(--carga-haz) 60%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 26 74;
+  stroke-dashoffset: 120;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--carga-haz) 60%, transparent));
+}
+
+.carga-utn__haz {
+  stroke: var(--carga-haz);
+  stroke-width: 2.6;
+  stroke-dasharray: 6 94;
+  stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 3px var(--carga-haz)) drop-shadow(0 0 8px color-mix(in srgb, var(--carga-haz) 60%, transparent));
+}
+
+/* With reduced motion (the system's or Configuración's), the emblem stays still, with the light stopped on its edge. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-movimiento='reducido'], [data-movimiento='ninguno']) .carga-utn__haz {
+    animation: carga-utn-haz 2.4s linear infinite;
+  }
+
+  :root:not([data-movimiento='reducido'], [data-movimiento='ninguno']) .carga-utn__estela {
+    animation: carga-utn-estela 2.4s linear infinite;
+  }
+}
+
+/* Both ends go together: the trail is longer and starts 20 behind. */
+@keyframes carga-utn-haz {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes carga-utn-estela {
+  from {
+    stroke-dashoffset: 120;
+  }
+
+  to {
+    stroke-dashoffset: 20;
+  }
+}

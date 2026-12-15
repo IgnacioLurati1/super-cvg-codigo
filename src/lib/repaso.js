@@ -53,13 +53,14 @@ export function sanearTarjeta(t) {
 
 // What a card may carry besides its texts, each only when it has it:
 //   fuente: { doc, pagina }          the file it came from (lectura.js keys: only numbers) and its page, for «Ver en el apunte»
+//                                    (`sinPagina`: an HTML summary of El Santo Resumen, which has none)
 //   codigo: { texto, lenguaje, en }  code on a face, that opens in the Laboratorio
 //   imagen: { id, en }               a picture on a face (a crop of a page or a board photo); its bytes in bodega.js
 // Formulas go in the texts, between dollars, as in Consultron's answers.
 function extrasDe(t) {
   const salida = {};
   const f = t.fuente;
-  if (f && typeof f === 'object' && esDoc(f.doc) && Number.isSafeInteger(f.pagina) && f.pagina >= 1 && f.pagina <= MAX_PAGINA) salida.fuente = { doc: f.doc, pagina: f.pagina };
+  if (f && typeof f === 'object' && esDoc(f.doc) && Number.isSafeInteger(f.pagina) && f.pagina >= 1 && f.pagina <= MAX_PAGINA) salida.fuente = { doc: f.doc, pagina: f.pagina, ...(f.sinPagina === true ? { sinPagina: true } : {}) };
   const c = t.codigo;
   const texto = c && typeof c === 'object' && typeof c.texto === 'string' ? c.texto.replace(/\r\n?/g, '\n').replace(/[\u2028\u2029]|(?![\n\t])\p{Cc}/gu, '').replace(/\s+$/, '').slice(0, MAX_CODIGO) : '';
   if (texto.trim() && esLenguaje(c.lenguaje)) salida.codigo = { texto, lenguaje: c.lenguaje, en: CARAS.includes(c.en) ? c.en : 'dorso' };

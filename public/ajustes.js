@@ -91,8 +91,11 @@
     // A gray turned is still gray, but a grayscale under 100 % keeps some color: with it, the tone doesn't count (as
     // Configuración says).
     if (tono > 0 && filtro !== 'grises') partes.push('hue-rotate(' + tono + 'deg)');
+    // The colors alone, for what takes the design's color without being the background (the light of the UTN emblem
+    // while a summary comes, cargaUtn.css).
+    var color = partes.length ? partes.join(' ') : null;
     if (desenfoque > 0) partes.push('blur(var(--fondo-desenfoque))');
-    return { css: partes.length ? partes.join(' ') : null, desenfoque: desenfoque > 0 ? r(desenfoque * 0.16) + 'px' : null };
+    return { css: partes.length ? partes.join(' ') : null, color: color, desenfoque: desenfoque > 0 ? r(desenfoque * 0.16) + 'px' : null };
   };
   var CAMBIA_AL_PASAR = 0.18;
 
@@ -235,7 +238,7 @@
     var filtro = filtroDelFondo(datos);
     raiz.setAttribute('data-fondo-filtro', filtro.css ? 'si' : 'no');
     raiz.setAttribute('data-fondo-desenfoque', filtro.desenfoque ? 'si' : 'no');
-    ponerVariables(raiz.style, { '--fondo-filtro': filtro.css, '--fondo-desenfoque-px': filtro.desenfoque });
+    ponerVariables(raiz.style, { '--fondo-filtro': filtro.css, '--fondo-filtro-color': filtro.color, '--fondo-desenfoque-px': filtro.desenfoque });
     raiz.setAttribute('data-tema', tema);
     // Everything that reads `data-tema` keeps working: a palette is the light or the dark theme with other colors.
     if (paleta) raiz.setAttribute('data-paleta', paleta);

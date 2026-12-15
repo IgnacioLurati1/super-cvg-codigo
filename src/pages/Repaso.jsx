@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ArmarTarjetas from '../components/ArmarTarjetas';
 import Campo from '../components/Campo';
@@ -26,6 +26,9 @@ import { IDS_DE_LENGUAJE, LENGUAJES } from '../lib/laboratorio/lenguajes';
 import { MAX_CODIGO } from '../lib/repaso';
 import { tituloDe, useSeo } from '../lib/seo';
 import './panel.css';
+
+// The viewer of El Santo Resumen, only for a card from an HTML summary: it loads when one opens.
+const VisorResumen = lazy(() => import('../components/VisorResumen'));
 import './repaso.css';
 
 /** «hoy», «mañana», «el jueves 14» within a week, «el 2 de diciembre» after. */
@@ -72,12 +75,13 @@ function Semana({ dias }) {
 }
 
 /** What the buttons of a card do: its code goes to the Laboratorio (asking before replacing a draft there), and «Ver en
- * el apunte» opens the file it came from at its page. */
+ * el apunte» opens the file it came from at its page (an HTML summary, whole, in `visor`). */
 function useAccionesDeTarjeta() {
   const navigate = useNavigate();
   const abrir = useAbrirPrevia();
   const { confirmar } = useUI();
   const [avisoFuente, setAvisoFuente] = useState('');
+  const [resumen, setResumen] = useState(null);
   const alProbar = async (codigo) => {
     if (borradorEscrito() && !(await confirmar({ titulo: '¿Reemplazar tu borrador?', texto: 'En el Laboratorio tenés código sin guardar. Se cambia por este.', boton: 'Reemplazar', peligro: true }))) return;
     llevarAlLaboratorio({ codigo: codigo.texto, lenguaje: codigo.lenguaje, apunte: 'Repaso' });
@@ -92,12 +96,18 @@ function useAccionesDeTarjeta() {
         return;
       }
       setAvisoFuente('');
-      abrir(item);
+      if (item.resumen) setResumen(item.resumen);
+      else abrir(item);
     } catch {
       setAvisoFuente('No se pudo abrir el apunte. Probá de nuevo.');
     }
   };
-  return { alProbar, alVerFuente, avisoFuente };
+  const visor = resumen && (
+    <Suspense fallback={null}>
+      <VisorResumen resumen={resumen} onCerrar={() => setResumen(null)} />
+    </Suspense>
+  );
+  return { alProbar, alVerFuente, avisoFuente, visor };
 }
 
 const fino = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -198,7 +208,7 @@ function Ronda({ inicial, practica = false, tarjetas, materias, onTerminar }) {
   const fin = useRef(null);
   const colorCss = useColorCss();
   const opciones = practica ? RESPUESTAS_DE_PRACTICA : RESPUESTAS;
-  const { alProbar, alVerFuente, avisoFuente } = useAccionesDeTarjeta();
+  const { alProbar, alVerFuente, avisoFuente, visor } = useAccionesDeTarjeta();
   const quedan = cola.filter((id) => porId.has(id)).length;
   // The card in front and its turn: one that comes back at the end is another time.
   const vez = actual ? `${actual.id}-${cola.length}` : null;
@@ -329,6 +339,7 @@ function Ronda({ inicial, practica = false, tarjetas, materias, onTerminar }) {
       </div>
       <Ficha key={`${actual.id}-${cola.length}`} tarjeta={actual} materia={nombreDeMateria(materias, actual.materia)} color={colorCss(actual.materia)} vuelta={vuelta} alProbar={alProbar} alVerFuente={alVerFuente} />
       {avisoFuente && <p className="repaso-ronda__aviso" role="status">{avisoFuente}</p>}
+      {visor}
       {/* What the card says reaches a screen reader once, when it changes or turns. */}
       <p className="solo-lectores" aria-live="polite">{vuelta ? `Respuesta: ${actual.dorso || 'sin respuesta escrita'}` : `Pregunta: ${actual.frente}`}</p>
       {vuelta && escrita.texto.trim() && <RespuestaCorregida escrita={escrita} />}

@@ -25,6 +25,9 @@ describe('sanear', () => {
       imagen: { id: 'abcd1234efgh', en: 'dorso', url: 'blob:x' },
     });
     expect(t.fuente).toEqual({ doc: '123-45.1', pagina: 7 });
+    // One from an HTML summary keeps that it has no pages; anything else in that place, no.
+    expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', fuente: { doc: 'r0b6f2a8e1c114d0a9a512f6a8b1c0d03', pagina: 1, sinPagina: true } }).fuente).toEqual({ doc: 'r0b6f2a8e1c114d0a9a512f6a8b1c0d03', pagina: 1, sinPagina: true });
+    expect(sanearTarjeta({ id: 'rabc123', frente: 'Hola', fuente: { doc: '123-45.1', pagina: 1, sinPagina: 'si' } }).fuente).toEqual({ doc: '123-45.1', pagina: 1 });
     expect(t.codigo).toEqual({ texto: 'print(1)\nprint(2)', lenguaje: 'python', en: 'frente' });
     expect(t.imagen).toEqual({ id: 'abcd1234efgh', en: 'dorso' });
     const mal = sanearTarjeta({ id: 'rabc123', frente: 'Hola', fuente: { doc: 'Redes.pdf', pagina: 1 }, codigo: { texto: 'x', lenguaje: 'cobol' }, imagen: { id: '../x' } });

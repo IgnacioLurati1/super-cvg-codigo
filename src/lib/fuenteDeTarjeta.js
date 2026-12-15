@@ -13,12 +13,16 @@ import { traerPdf } from './verResumen';
 
 export const YA_NO_ESTA = 'Ese apunte ya no está. Puede que lo hayan sacado del campus.';
 
-/** The item to open for a card's `fuente` ({ doc, pagina }), with the page to open at, or null if it's not there. */
+/** The item to open for a card's `fuente` ({ doc, pagina }), with the page to open at, or null if it's not there. An HTML
+ * summary of El Santo Resumen comes as { resumen }, to open in its viewer. */
 export async function itemDeFuente(fuente, { materias = cargarMaterias, contenido = cargarContenido, mio = mioActual(), banco = cargarBanco, bajar = traerPdf } = {}) {
   const abrirEn = { pagina: fuente.pagina };
   if (fuente.doc.startsWith('r')) {
-    const r = (await banco()).find((x) => docDe({ resumenId: x.id }) === fuente.doc && x.formato === 'pdf');
-    return r ? { id: `r-${r.id}`, tipo: 'archivo', nombre: r.titulo, archivo: `${r.titulo}.pdf`, mime: 'application/pdf', materia: r.materiaNombre, resumenId: r.id, traer: () => bajar(r.id), abrirEn } : null;
+    const r = (await banco()).find((x) => docDe({ resumenId: x.id }) === fuente.doc && ['pdf', 'html'].includes(x.formato));
+    if (!r) return null;
+    // An HTML one has no pages: it opens whole, in the viewer of El Santo Resumen.
+    if (r.formato === 'html') return { resumen: r };
+    return { id: `r-${r.id}`, tipo: 'archivo', nombre: r.titulo, archivo: `${r.titulo}.pdf`, mime: 'application/pdf', materia: r.materiaNombre, resumenId: r.id, traer: () => bajar(r.id), abrirEn };
   }
   if (fuente.doc.startsWith('a')) {
     const archivoId = fuente.doc.slice(1);

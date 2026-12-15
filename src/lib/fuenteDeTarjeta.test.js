@@ -45,4 +45,10 @@ describe('«Ver en el apunte»', () => {
     expect(materias).not.toHaveBeenCalled();
     expect(await itemDeFuente({ doc: 'r00000000000000000000000000000000', pagina: 1 }, { materias, banco, bajar, mio: { propias: [] } })).toBeNull();
   });
+
+  it('an HTML summary comes whole, to open in the viewer of El Santo Resumen', async () => {
+    const r = { id: '0b6f2a8e-1c11-4d0a-9a51-2f6a8b1c0d03', titulo: 'Resumen en HTML', formato: 'html', materiaNombre: 'Sistemas Operativos' };
+    const item = await itemDeFuente({ doc: 'r0b6f2a8e1c114d0a9a512f6a8b1c0d03', pagina: 1, sinPagina: true }, { banco: async () => [r], mio: { propias: [] } });
+    expect(item).toEqual({ resumen: r });
+  });
 });

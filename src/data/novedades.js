@@ -9,13 +9,24 @@ export const PENDIENTES = [];
 export const NOVEDADES = [
   {
     fecha: '2026-12-15',
-    titulo: 'Arreglos',
-    funciones: [],
+    titulo: 'Tarjetas desde Consultron',
+    funciones: [
+      {
+        tipo: 'mejora',
+        nombre: 'Tarjetas desde Consultron',
+        texto: 'Pedile «haceme tarjetas de normalización» y te las arma en la charla, sin ir a Repaso.',
+        puntos: [
+          'Al lado de un resumen, «haceme tarjetas de esto» usa ese.',
+          'Las revisás y las guardás ahí mismo.',
+        ],
+      },
+    ],
     arreglos: [
       'En una sesión en vivo, la foto que alguien pone en la pizarra les llega a los demás mucho más rápido, sin recargar.',
       'En la pizarra de una sesión en vivo, lo que alguien escribe en un texto los demás lo ven mientras lo escribe, sin esperar al Enter.',
-      'Consultron ya arma tarjetas de Repaso con los resúmenes que suben los alumnos a El Santo Resumen.',
-      'En esos resúmenes también andan «Tarjeta» y «Recortar para una tarjeta» del lector de PDF.',
+      'Consultron ya arma tarjetas de Repaso con los resúmenes que suben los alumnos a El Santo Resumen, en PDF o en HTML.',
+      'En esos PDF también andan «Tarjeta» y «Recortar para una tarjeta» del lector.',
+      'Mientras se abre un resumen de El Santo Resumen aparece el logo de la UTN, con una luz del color de tu diseño.',
     ],
   },
   {

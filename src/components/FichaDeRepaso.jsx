@@ -81,7 +81,7 @@ export function Ficha({ tarjeta, materia, color, vuelta, alProbar = null, alVerF
         {fuente && alVerFuente && (
           <button type="button" className="boton boton--secundario boton--chico repaso-ficha__fuente" aria-haspopup="dialog" onClick={() => alVerFuente(fuente)}>
             {/* One piece: the button spaces its children apart. */}
-            <span>Ver en el apunte<span className="repaso-ficha__pagina">, página {fuente.pagina}</span></span>
+            <span>Ver en el apunte{!fuente.sinPagina && <span className="repaso-ficha__pagina">, página {fuente.pagina}</span>}</span>
           </button>
         )}
       </div>

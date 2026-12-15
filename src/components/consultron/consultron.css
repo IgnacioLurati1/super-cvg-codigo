@@ -3003,3 +3003,21 @@ html[data-consultron-lado='izquierda'] .flotante > .lector__consultron-borde::af
     opacity: 0.55;
   }
 }
+
+/* Cards of Repaso asked in the talk (TarjetasEnCharla.jsx): the same paper as in Repaso, and the chooser without the
+   room it leaves under it there. */
+.consultron__tarjetas {
+  --papel: var(--superficie);
+  --margen-rojo: color-mix(in srgb, var(--error) 55%, transparent);
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.consultron__tarjetas > p {
+  margin: 0;
+}
+
+.armar-tarjetas--charla {
+  margin-bottom: 0;
+}

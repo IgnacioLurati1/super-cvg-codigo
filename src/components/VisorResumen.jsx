@@ -14,6 +14,7 @@ import { FORMA, traerHtml, traerParaLeer, traerPdf, traerVista, urlDeBajar } fro
 import { ErrorConReintento } from './Filas';
 import LlevarALaSesion from './enVivo/LlevarALaSesion';
 import EsperaLector from './lector/Espera';
+import CargaUtn from './cargaUtn/CargaUtn';
 import { pasoDeLetra, useMarcoTactil, LETRA_MAX, LETRA_MIN } from './lector/marcoTactil';
 import { BarraSeleccion } from './lector/Resaltar';
 
@@ -41,6 +42,7 @@ function Espera({ forma }) {
     <div className={`visor__espera visor__espera--${forma}`} aria-busy="true">
       <span className="solo-lectores">Abriendo el resumen</span>
       <i aria-hidden="true" />
+      <CargaUtn />
     </div>
   );
 }
@@ -66,10 +68,10 @@ function Pdf({ r, enMesa, cabeza = null }) {
   const abierto = useTextoDe(r, useEnVisor());
   const resumenDelPdf = useMemo(() => ({ abierto, doc: `resumen:${r.id}`, fuente: fuenteDeResumen(r) }), [abierto, r]);
   if (error && !datos) return <>{cabeza}<ErrorConReintento texto={error} recargar={recargar} /></>;
-  if (!datos) return <>{cabeza}<EsperaLector /></>;
+  if (!datos) return <>{cabeza}<EsperaLector emblema /></>;
   return (
     <div className="visor__pdf">
-      <Suspense fallback={<>{cabeza}<EsperaLector /></>}><VisorPdf blob={datos} nombre={r.titulo} doc={enMesa ? null : docDeResumen(r.id)} origen={{ materia: null, apunte: r.titulo }} resumen={resumenDelPdf} compartido={enMesa?.pdf ?? null} cabeza={cabeza} /></Suspense>
+      <Suspense fallback={<>{cabeza}<EsperaLector emblema /></>}><VisorPdf blob={datos} nombre={r.titulo} doc={enMesa ? null : docDeResumen(r.id)} origen={{ materia: null, apunte: r.titulo }} resumen={resumenDelPdf} compartido={enMesa?.pdf ?? null} cabeza={cabeza} /></Suspense>
     </div>
   );
 }
