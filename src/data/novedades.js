@@ -9,7 +9,7 @@ export const PENDIENTES = [];
 export const NOVEDADES = [
   {
     fecha: '2026-12-16',
-    titulo: 'VibeStudying',
+    titulo: 'Vibestudying',
     funciones: [
       {
         tipo: 'nuevo',
