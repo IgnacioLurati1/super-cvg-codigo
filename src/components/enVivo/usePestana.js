@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { escucharMostrar, pedidoDeMostrar, soltarPedido, vistaPedida } from '../../lib/enVivo/mostrar';
 
 // The `mesa` prop a tool of the table receives (contract in src/lib/enVivo/herramientas.js), from the session and the
 // tab. `siguiendo` is the id of the person this browser follows (or null); `soltar` stops following.
@@ -10,8 +11,14 @@ export function useVersion(sesion) {
 
 const sinIr = () => {};
 
-export function usePestana(sesion, id, { siguiendo = null, soltar = () => {}, irA = sinIr, recienAbierta = false } = {}) {
+export function usePestana(sesion, id, { siguiendo = null, soltar: soltarGuia = () => {}, irA = sinIr, recienAbierta = false } = {}) {
   const version = useVersion(sesion);
+  // A view an AI asked this tab to show (lib/enVivo/mostrar.js) is gone to as a followed one's, until moved by hand.
+  const pedido = useSyncExternalStore(escucharMostrar, pedidoDeMostrar, pedidoDeMostrar);
+  const soltar = useCallback(() => {
+    soltarPedido(id);
+    soltarGuia();
+  }, [id, soltarGuia]);
   const datos = useMemo(() => sesion.doc.getMap(`h:${id}`), [sesion, id]);
 
   const marcar = useCallback((estado) => {
@@ -44,9 +51,9 @@ export function usePestana(sesion, id, { siguiendo = null, soltar = () => {}, ir
     const todos = sesion.otros();
     const otros = todos.filter((o) => o.p === id).map((o) => ({ id: o.id, nombre: o.nombre, color: o.color, h: o.h?.[id] ?? null }));
     const guia = siguiendo ? todos.find((o) => o.id === siguiendo) : null;
-    const vista = guia && guia.p === id ? guia.v?.[id] ?? null : null;
+    const vista = guia && guia.p === id ? guia.v?.[id] ?? null : guia ? null : vistaPedida(id);
     return { doc: sesion.doc, datos, id, yo: sesion.yo, conciencia: sesion.conciencia, presente: sesion.presente, marcar, otros, vista, mover, soltar, archivos: sesion.archivos, paraConsultron, textosDeLaMesa, paraGuardar, irA, recienAbierta };
     // `version` changes whenever someone moves or marks: the others and the view are read again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sesion, id, datos, marcar, mover, soltar, siguiendo, paraConsultron, textosDeLaMesa, paraGuardar, irA, recienAbierta, version]);
+  }, [sesion, id, datos, marcar, mover, soltar, siguiendo, paraConsultron, textosDeLaMesa, paraGuardar, irA, recienAbierta, version, pedido]);
 }

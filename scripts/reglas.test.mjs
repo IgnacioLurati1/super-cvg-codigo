@@ -86,6 +86,8 @@ const DISCO = [
   'src/lib/calendarioSincro.js',
   'src/lib/campana.js',
   'src/lib/compartido.js',
+  // «Usar Super CVG desde una IA»: only the secret of the student's address and the switch, nothing of the campus.
+  'src/lib/ia/conexion.js',
   'src/lib/consultron/agente.js',
   'src/lib/consultron/alAbrir.js',
   'src/lib/consultron/charlas.js',

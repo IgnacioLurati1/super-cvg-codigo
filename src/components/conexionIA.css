@@ -1,0 +1,60 @@
+/* What the student's AI just changed, with «Deshacer» (ConexionIA.jsx). Low on the left, so it doesn't cover the
+   site's notices in the middle. */
+.ia-hecho-lugar {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 99;
+  width: min(24rem, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.ia-hecho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px 12px 16px;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--foco);
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  pointer-events: auto;
+}
+
+.ia-hecho__texto {
+  flex: 1;
+  margin: 0;
+}
+
+.ia-hecho__boton {
+  flex: none;
+}
+
+.ia-hecho__cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radio-control);
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.ia-hecho__cerrar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ia-hecho__cerrar:hover {
+  background: var(--superficie-2);
+  color: var(--texto);
+}

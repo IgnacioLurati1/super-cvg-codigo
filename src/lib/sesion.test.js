@@ -27,6 +27,8 @@ describe('sesion', () => {
     const fn = vi.fn(async () => ({ privado: true }));
     await conCache('materias', 5, fn);
     localStorage.setItem('otra-app', 'queda');
+    // The address of the AI connector (ia/conexion.js) goes too: with it, an AI reads the course.
+    localStorage.setItem('cl.ia.123', JSON.stringify({ secreto: 'x'.repeat(43), prendido: true }));
     cerrarSesion();
     expect(tokenActual()).toBeNull();
     expect(Object.keys(sessionStorage)).toEqual([]);

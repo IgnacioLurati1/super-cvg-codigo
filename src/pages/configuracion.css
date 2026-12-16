@@ -659,6 +659,19 @@ html[data-tema='claro'] .dibujo-tema[data-cual='pizarron']::before {
   color: var(--error);
 }
 
+/* Where to paste the address of «Usar Super CVG desde una IA», one line per AI. */
+.ajustes__pasos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--texto-suave);
+}
+
+.ajustes__pasos code {
+  overflow-wrap: anywhere;
+}
+
 .ajustes .mensaje {
   margin: 12px 0 0;
 }

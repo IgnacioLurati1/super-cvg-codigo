@@ -70,6 +70,8 @@ export function sanearResaltado(r) {
     nota: typeof r.nota === 'string' ? r.nota.trim().slice(0, MAX_NOTA_RESALTADO) : '',
     creado,
     cambiado: esFecha(r.cambiado) && r.cambiado >= creado ? r.cambiado : creado,
+    // Made by the student's AI (ia/pantalla.js): only those can it take away.
+    ...(r.ia === true ? { ia: true } : {}),
   };
 }
 

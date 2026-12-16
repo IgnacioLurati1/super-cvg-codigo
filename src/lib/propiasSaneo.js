@@ -58,6 +58,9 @@ export const parrafos = (t, limite) =>
     .trim()
     .slice(0, limite);
 
+// Added by an AI through «Usar Super CVG desde una IA» (ia/herramientas.js): only these it can take away again.
+const deIA = (x) => (x.ia === true ? { ia: true } : {});
+
 export function sanearBloque(b) {
   if (!b || typeof b !== 'object' || !esIdChico(b.id)) return null;
   if (b.tipo === 'campus') {
@@ -74,11 +77,11 @@ export function sanearBloque(b) {
   if (b.tipo === 'enlace') {
     const url = typeof b.url === 'string' && b.url.length <= LIMITES.url ? enlaceSeguro(b.url.trim()) : null;
     if (!url) return null;
-    return { id: b.id, tipo: 'enlace', url, titulo: linea(b.titulo, LIMITES.titulo) };
+    return { id: b.id, tipo: 'enlace', url, titulo: linea(b.titulo, LIMITES.titulo), ...deIA(b) };
   }
   if (b.tipo === 'texto') {
     const texto = parrafos(b.texto, LIMITES.texto);
-    return texto ? { id: b.id, tipo: 'texto', texto } : null;
+    return texto ? { id: b.id, tipo: 'texto', texto, ...deIA(b) } : null;
   }
   return null;
 }
@@ -122,6 +125,7 @@ export function sanearPropia(p) {
     de,
     categorias,
     cambiada: Number.isSafeInteger(p.cambiada) && p.cambiada > 0 ? p.cambiada : 0,
+    ...deIA(p),
   };
 }
 

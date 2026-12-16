@@ -8,7 +8,8 @@ import { opcionesPdf } from './opcionesPdf';
 const MAX_PAGINAS = 60;
 const MAX_XML = 30 * 1024 * 1024;
 
-async function cargarPdf() {
+/** pdf.js, with its worker, loaded once it is needed. */
+export async function cargarPdf() {
   const [pdfjs, { default: workerUrl }] = await Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]);
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
   return pdfjs;

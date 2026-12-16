@@ -16,6 +16,7 @@ import Icono from './Iconos';
 import { sonarFin, useFinDeCuentas } from './useFinDeCuentas';
 import Cronometros, { TextoDeLaBarra } from './Cronometros';
 import { cronometrosDeLaSesion } from '../../lib/enVivo/cronometros';
+import { anotarAtendido, escucharMostrar, mesaAbierta, pedidoDeMostrar, ultimoAtendido } from '../../lib/enVivo/mostrar';
 import './enVivo.css';
 
 // The table of a live session, like a call: the open tool takes the whole screen, and everything else lives in a
@@ -200,6 +201,21 @@ export default function Mesa({ sesion, codigo, estado, anfitrion, alSalir, alTer
     setElegida(pid);
     if (guia && guia.p !== pid) soltar();
   };
+  // What the student's AI asks (lib/enVivo/mostrar.js): a tab, and maybe to present it. Once each, while fresh; a tab
+  // just opened is waited for until it is on the list.
+  const pedido = useSyncExternalStore(escucharMostrar, pedidoDeMostrar, pedidoDeMostrar);
+  const [atendido, setAtendido] = useState(() => ({ n: ultimoAtendido(), presentar: undefined }));
+  if (pedido && pedido.n > atendido.n && !pedido.vieja && (!pedido.pestana || valida(pedido.pestana))) {
+    setAtendido({ n: pedido.n, presentar: pedido.presentar });
+    if (pedido.pestana) irA(pedido.pestana);
+    if (pedido.presentar !== undefined) setPresento(pedido.presentar);
+    if (pedido.presentar) setSiguiendo(null);
+  }
+  useEffect(() => {
+    anotarAtendido(atendido.n);
+    if (atendido.presentar !== undefined) sesion.marcarLocal('presenta', atendido.presentar ? Date.now() : 0);
+  }, [atendido, sesion]);
+  useEffect(() => mesaAbierta(), []);
   const seguir = (persona) => {
     if (guia?.id === persona.id) {
       soltar();

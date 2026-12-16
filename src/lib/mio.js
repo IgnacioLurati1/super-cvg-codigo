@@ -238,6 +238,8 @@ function sanearEvento(e) {
     materiaId: esMateriaId(e.materiaId) ? Number(e.materiaId) : null,
     // Born in Google Calendar: its id there (calendarioSincro.js).
     ...(typeof e.gid === 'string' && /^[A-Za-z0-9_@.-]{5,256}$/.test(e.gid) ? { gid: e.gid } : {}),
+    // Added by an AI through «Usar Super CVG desde una IA» (ia/herramientas.js): only these it can take away again.
+    ...(e.ia === true ? { ia: true } : {}),
   };
 }
 

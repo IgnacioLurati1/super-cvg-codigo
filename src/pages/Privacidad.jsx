@@ -7,7 +7,7 @@ export default function Privacidad() {
     <article className="contenedor pagina texto-largo" aria-labelledby="privacidad-titulo">
       <h1 id="privacidad-titulo">Tu privacidad</h1>
       <p>Actualizado el 12 de noviembre de 2026.</p>
-      <p>Super CVG es una herramienta no oficial, sin relación con UTN. Tu navegador se conecta directo con el campus. Este sitio no tiene un servidor que reciba tu contraseña, tus materias ni tus notas, salvo lo que mandes a Consultron con Gemini o Groq y los archivos que mandes sin Google Drive.</p>
+      <p>Super CVG es una herramienta no oficial, sin relación con UTN. Tu navegador se conecta directo con el campus. Este sitio no tiene un servidor que reciba tu contraseña, tus materias ni tus notas, salvo lo que mandes a Consultron con Gemini o Groq, los archivos que mandes sin Google Drive y lo que lea una IA que conectes.</p>
       <h2>Tu contraseña</h2>
       <p>La escribís acá y tu navegador la manda directo al campus para entrar. No se guarda en ningún lado.</p>
       <h2>Tu sesión</h2>
@@ -118,6 +118,13 @@ export default function Privacidad() {
       <p>Cada uno guarda en su navegador una copia de la mesa para volver con el mismo código. Tiene el chat, las pestañas de las herramientas y el código de la sesión. No tiene archivos ni nada del campus, como las materias que llevaron o lo que respondió el Consultron de la mesa.</p>
       <p>Si llevaste un apunte de tu campus, tu copia guarda también el número de la materia y del archivo, para volver a traerlo.{CLIENTE_GOOGLE ? ' Si guardás en tu Google Drive, la copia va a su carpeta oculta sin esos números, para volver desde otra compu.' : ''} Salir borra las copias de ese navegador. Cada una también se borra desde Estudiar en vivo.</p>
       <p>En la pestaña queda además el código, para volver si recargás. Salir lo borra.</p>
+      <h2>Usar Super CVG desde una IA</h2>
+      <p>Viene apagado. Si lo prendés en Configuración, la IA donde pegaste tu dirección (Claude, ChatGPT u otra) le pide cosas a Super CVG. Contesta tu navegador, mientras lo tengas abierto. Tu contraseña y tu clave del campus no salen de tu navegador.</p>
+      <p>Lo que la IA pide te llega por el servicio de El Santo Resumen (Supabase), cifrado con una clave que sale de tu dirección. Ese servicio ve la conexión y datos que no puede leer. No guarda nada.</p>
+      <p>Lo que lee (tus materias, entregas, clases, fechas y el contenido de una materia) le llega a la empresa de esa IA, con sus propias reglas de privacidad. Las fechas que agrega quedan marcadas en tu calendario y se borran como cualquier otra. Cambiar la dirección, apagarlo o salir de Super CVG corta a la IA.</p>
+      <p>Lo público de El Santo Resumen (resúmenes oficiales y de alumnos, su texto, consejos, comentarios y exámenes) lo pide el servicio mismo, sin tu navegador y sin tu cuenta. Lo que la IA busca ahí no se guarda. Un resumen que abre en el chat no cuenta como lectura. Si la IA usa una calculadora con Super CVG cerrado, la cuenta la hace el servicio con los datos del ejercicio y no los guarda.</p>
+      <p>Tu dirección y si está prendido quedan guardados en este navegador.</p>
+
       <h2>Vista previa de videos</h2>
       <p>Si abrís la vista previa de un video de YouTube, tu navegador le pide a YouTube el título y la miniatura. YouTube recibe tu conexión y qué video es. No recibe tu cuenta del campus.</p>
       <h2>Google Calendar</h2>

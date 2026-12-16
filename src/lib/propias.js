@@ -34,7 +34,7 @@ const olvidarArchivos = (ids) => {
 
 /** A new course. `categorias` without ids get them. Returns its id, or null if it could not be saved or there are
  * already too many. */
-export function crearPropia({ nombre, base = null, classroom = null, de = null, categorias = [{ nombre: 'General' }] }) {
+export function crearPropia({ nombre, base = null, classroom = null, de = null, categorias = [{ nombre: 'General' }], ia = false }) {
   if (!linea(nombre, LIMITES.nombre) || mioActual().propias.length >= LIMITES.materias) return null;
   const propia = {
     id: idPropia(),
@@ -44,6 +44,7 @@ export function crearPropia({ nombre, base = null, classroom = null, de = null, 
     de,
     categorias: categorias.map((c) => ({ id: idChico(), nombre: c.nombre, bloques: (c.bloques ?? []).map((b) => ({ ...b, id: idChico() })) })),
     cambiada: ahora(),
+    ...(ia ? { ia: true } : {}),
   };
   return cambiarMio((mio) => ({ ...mio, propias: [...mio.propias, propia] })) ? propia.id : null;
 }
@@ -181,6 +182,18 @@ export function ponerCategoria(id, catId, lugar) {
     const copia = p.categorias.filter((c) => c.id !== catId);
     copia.splice(lugar, 0, p.categorias[desde]);
     return { ...p, categorias: copia };
+  });
+}
+
+/** Puts the categories of a course of one's own in this order, by their ids (the ones not named keep their order,
+ * after). False if it could not be saved. */
+export function ordenarCategorias(id, ids) {
+  return cambiarPropia(id, (p) => {
+    const lugar = (c) => {
+      const i = ids.findIndex((x) => String(x) === String(c.id));
+      return i === -1 ? ids.length : i;
+    };
+    return { ...p, categorias: [...p.categorias].sort((a, b) => lugar(a) - lugar(b)) };
   });
 }
 

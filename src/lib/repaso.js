@@ -66,6 +66,8 @@ function extrasDe(t) {
   if (texto.trim() && esLenguaje(c.lenguaje)) salida.codigo = { texto, lenguaje: c.lenguaje, en: CARAS.includes(c.en) ? c.en : 'dorso' };
   const i = t.imagen;
   if (i && typeof i === 'object' && esIdArchivo(i.id)) salida.imagen = { id: i.id, en: CARAS.includes(i.en) ? i.en : 'frente' };
+  // Made by an AI through «Usar Super CVG desde una IA» (ia/herramientas.js): only these it can take away again.
+  if (t.ia === true) salida.ia = true;
   return salida;
 }
 

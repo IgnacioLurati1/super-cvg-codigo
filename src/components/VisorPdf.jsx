@@ -1829,7 +1829,7 @@ function Lector({ pdf, base, partes, nombre, doc, inicio, origen, fuente, resume
         )}
         {marcaVigente && (
           <Flotante key={marcaVigente.clave}>
-            <p>Marcamos lo que usó Consultron en la página&nbsp;{marcaVigente.pagina}.</p>
+            <p>{marcaVigente.de?.porIA ? 'Tu IA marcó esto' : 'Marcamos lo que usó Consultron'} en la página&nbsp;{marcaVigente.pagina}.</p>
             <button type="button" className="boton boton--secundario boton--chico" onClick={quitarMarca}>Sacar la marca</button>
           </Flotante>
         )}

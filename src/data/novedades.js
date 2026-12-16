@@ -8,6 +8,112 @@ export const PENDIENTES = [];
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-16',
+    titulo: 'VibeStudying',
+    funciones: [
+      {
+        tipo: 'nuevo',
+        nombre: 'Super CVG en tu IA',
+        texto:
+          'Conectá Claude, ChatGPT u otra IA a tu Super CVG y pedile cosas de tu cursada. Se prende en Configuración, en Datos y dispositivos.',
+        puntos: [
+          'Anda mientras tengas Super CVG abierto en tu navegador.',
+          'No entrega tareas, no manda mensajes ni publica en el campus.',
+          'Lo que hace queda marcado como suyo y lo podés deshacer.',
+          'La dirección es solo tuya. Con «Cambiar la dirección», la vieja deja de andar.',
+          'Salir la borra. Al volver a entrar, la prendés de nuevo y pegás la nueva en tu IA.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Lo que lee',
+        texto:
+          'Todo lo de tu cursada, para responderte con tus materias y no de memoria.',
+        puntos: [
+          'Tus materias, entregas, clases y fechas.',
+          'Lo que hay en cada materia y el texto de sus PDF.',
+          'Las notificaciones, los foros y el Classroom de cada materia.',
+          'Tus cuestionarios rendidos, con la revisión de cada pregunta.',
+          'Tu horario, tus tarjetas de Repaso y cómo ordenaste cada materia.',
+          'Tu carrera, tus notas y tus finales, si tenés Sysacad Lindo.',
+          'Los resúmenes de El Santo Resumen.',
+          'Las calculadoras de cada materia, que usa para las cuentas.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Lo que hace en tu Super CVG',
+        texto: 'Trabaja sobre lo tuyo, nunca sobre el campus.',
+        puntos: [
+          'Arma tarjetas de Repaso.',
+          'Pone fechas y bloques de estudio en tu calendario, y en Google Calendar si lo conectaste.',
+          'Suma apuntes y links a tus materias, o te crea una materia propia.',
+          'Deja un resumen como borrador. Publicarlo en El Santo Resumen es cosa tuya.',
+          'Resalta tus PDF con notas y te los abre en la página justa.',
+          'Ordena una materia: lo marca para el parcial, lo oculta, lo pliega o lo da por visto.',
+          'Te lleva a cualquier pantalla de Super CVG.',
+          'Cambia cómo se ve: estilo, tema, letra y versión potente.',
+          'En el Laboratorio lee tu código, propone cambios que aceptás vos y lo corre.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Estudiar en vivo con tu IA',
+        texto:
+          'Abre una sesión con el material y trabaja en la mesa que ven todos.',
+        puntos: [
+          'Explica en la pizarra con fórmulas, tablas, esquemas y dibujos.',
+          'Resalta el PDF compartido y lleva a todos a una página.',
+          'Pone cronómetros y abre pestañas nuevas.',
+          'Escribe código en el Laboratorio de la sesión.',
+          'Lo que hizo lo saca con un pedido.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Pantallas dentro del chat',
+        texto:
+          'En Claude, algunas respuestas traen una pantalla de Super CVG que se toca ahí mismo, con tu estilo, tu tema y tu fondo potente.',
+        puntos: [
+          'Cómo se ve, para cambiar estilo y tema mirando.',
+          'Una materia, para marcar y ordenar.',
+          'Tus tarjetas, que se dan vuelta y se practican.',
+          'Tu horario y tu semana.',
+          'La revisión de un cuestionario, con «Explicámela» en cada pregunta.',
+          'Los cronómetros de la sesión, que pueden quedar flotando.',
+          'Los resúmenes que encontró, para leerlos o abrirlos.',
+          'Un resumen de El Santo Resumen entero, con sus calculadoras y simuladores andando ahí mismo.',
+          'Cualquier calculadora de Super CVG con el ejercicio ya cargado, con cada paso y sus gráficos.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'El Santo Resumen sin abrir Super CVG',
+        texto: 'Resúmenes oficiales y de alumnos, consejos, exámenes de otros años y calculadoras andan aunque no tengas Super CVG abierto.',
+        puntos: [
+          'Los resúmenes oficiales de cada materia, con sus calculadoras, gráficos y simuladores andando en el chat. La IA hace la cuenta con la misma fórmula y la abre con los datos de tu ejercicio.',
+          'Busca, lee y abre resúmenes de alumnos, con sus comentarios.',
+          'Trae parciales y finales con su respuesta propuesta. Los que subieron alumnos los mira en foto.',
+          'Los consejos de cada materia.',
+        ],
+      },
+      {
+        tipo: 'nuevo',
+        nombre: 'Atajos con «/»',
+        texto: 'En Claude, escribí «/» y elegí un pedido armado.',
+        puntos: [
+          'Preparar un parcial.',
+          'Plan de la semana.',
+          'Ponerme al día.',
+          'Repasar mis errores.',
+          'Resumen de un tema.',
+          'Estudiar en vivo.',
+          'Ordenar una materia.',
+        ],
+      },
+    ],
+  },
+  {
     fecha: '2026-12-15',
     titulo: 'Tarjetas desde Consultron',
     funciones: [

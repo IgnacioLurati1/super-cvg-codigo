@@ -9,8 +9,8 @@ export const cabeOtra = () => mioActual().repaso.length < MAX_TARJETAS;
 
 /** A new card: { frente, dorso, materia, fuente?, codigo?, imagen? } (repaso.js says each). Returns its id, or null if
  * it has no front or there is no room. */
-export function crearTarjeta({ frente, dorso = '', materia = null, fuente, codigo, imagen }, ahora = Date.now()) {
-  const tarjeta = sanearTarjeta({ id: nuevoId(ahora), frente, dorso, materia, creada: ahora, fuente, codigo, imagen });
+export function crearTarjeta({ frente, dorso = '', materia = null, fuente, codigo, imagen, ia }, ahora = Date.now()) {
+  const tarjeta = sanearTarjeta({ id: nuevoId(ahora), frente, dorso, materia, creada: ahora, fuente, codigo, imagen, ia });
   if (!tarjeta || !cabeOtra()) return null;
   cambiarMio((mio) => ({ ...mio, repaso: [...mio.repaso, tarjeta] }));
   return mioActual().repaso.some((t) => t.id === tarjeta.id) ? tarjeta.id : null;

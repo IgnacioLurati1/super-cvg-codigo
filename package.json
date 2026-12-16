@@ -13,7 +13,9 @@
     "facultad": "node scripts/facultad/actualizar.mjs",
     "calculadoras:fotos": "node scripts/calculadoras/fotos.mjs",
     "check": "vite build --logLevel warn && node scripts/prerender.mjs && node scripts/trabajador.mjs && node scripts/check.mjs",
-    "drive": "node scripts/drive/carrera.mjs"
+    "drive": "node scripts/drive/carrera.mjs",
+    "calculadoras-de-vistas": "node scripts/calculadoras-de-vistas.mjs",
+    "expr-del-santo": "node scripts/expr-del-santo.mjs"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

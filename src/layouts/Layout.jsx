@@ -17,6 +17,7 @@ import { olvidarLaboratorio } from '../lib/laboratorio/pendiente';
 import { olvidarTarjetaPreparada } from '../lib/repasoPendiente';
 import { usePaginaQuieta } from '../lib/quieto';
 import { usePorMandarDeLaSesion } from '../lib/mensajesPorMandar';
+import { useIAPrendida } from '../lib/ia/conexion';
 import { fijarUsuario } from '../lib/mio';
 import { cerrarSesion, useToken } from '../lib/sesion';
 import { olvidarPestanasSysacad, olvidarSysacad, preguntarSysacad } from '../lib/sysacad';
@@ -34,6 +35,8 @@ const VolverAEnVivo = lazy(() => import('../components/enVivo/Volver'));
 const HABIA_EN_VIVO = 'cl.envivo';
 // A design tried from Diseños, on every screen until it is used or left: it comes apart, only then.
 const BarraDePrueba = lazy(() => import('../components/BarraDePrueba'));
+// «Usar Super CVG desde una IA» answering the student's AI: it comes apart, only while it's on.
+const ConexionIA = lazy(() => import('../components/ConexionIA'));
 
 // The header folds into «Menú» when its links don't fit: it depends on the width, the letter size and the
 // text, so it is measured instead of guessed with a breakpoint. Measured while unfolded (what it needs),
@@ -129,6 +132,7 @@ const useAncha = () => useSyncExternalStore(suscribirAncho, () => window.matchMe
 export default function Layout() {
   const [abierto, setAbierto] = useState(false);
   const token = useToken();
+  const iaPrendida = useIAPrendida();
   // A screen still downloading its code (CargandoPantalla shows it).
   const cargandoPantalla = useNavigation().state !== 'idle';
   const navegar = useNavigate();
@@ -278,6 +282,11 @@ export default function Layout() {
           {token && escritorio && lugares.consultron !== 'oculta' && (
             <Suspense fallback={null}>
               <Flotante />
+            </Suspense>
+          )}
+          {token && iaPrendida && (
+            <Suspense fallback={null}>
+              <ConexionIA />
             </Suspense>
           )}
           {token && enPrueba && (
