@@ -56,6 +56,26 @@
   color: #fff;
 }
 
+/* Notices come up from below and go back down (avisar in ui.jsx). The global reduced-motion rule makes both instant. */
+.aviso {
+  animation: aviso-entra 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.aviso--sale {
+  animation: aviso-sale 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+@keyframes aviso-sale {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
 .dialogo__campo {
   margin-top: 16px;
 }

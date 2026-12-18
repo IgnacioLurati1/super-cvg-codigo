@@ -90,6 +90,9 @@ function Dialogo({ pedido, responder }) {
   );
 }
 
+// How long a notice takes to go down and out (ui.css, aviso-sale).
+const SALIDA_MS = 200;
+
 export function UIProvider({ children }) {
   const [pedido, setPedido] = useState(null);
   const [avisos, setAvisos] = useState([]);
@@ -106,7 +109,9 @@ export function UIProvider({ children }) {
     const id = Date.now() + Math.random();
     // At most three at a time: a pile would cover what the student is touching.
     setAvisos((a) => [...a.slice(-2), { id, texto, tipo }]);
-    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tipo === 'error' ? 7000 : 4000);
+    // It goes down before leaving (ui.css, .aviso--sale): the time of that animation, then out.
+    setTimeout(() => setAvisos((a) => a.map((x) => (x.id === id ? { ...x, sale: true } : x))), tipo === 'error' ? 7000 : 4000);
+    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), (tipo === 'error' ? 7000 : 4000) + SALIDA_MS);
   }, []);
 
   return (
@@ -126,7 +131,7 @@ export function UIProvider({ children }) {
         const lista = (
           <div className="avisos" role="status" aria-live="polite">
             {avisos.map((a) => (
-              <p key={a.id} className={`aviso aviso--${a.tipo}`}>{a.texto}</p>
+              <p key={a.id} className={`aviso aviso--${a.tipo}${a.sale ? ' aviso--sale' : ''}`}>{a.texto}</p>
             ))}
           </div>
         );

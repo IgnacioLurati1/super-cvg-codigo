@@ -1183,6 +1183,11 @@ textarea.opinar__texto {
   font-weight: 600;
 }
 
+/* On a day the academic calendar paints, the soft gray loses against the band's color (dark theme, exam days). */
+.cal__dia[data-facultad] .cal__mas {
+  color: var(--texto);
+}
+
 .cal__vacio {
   margin: 0;
   color: var(--texto-suave);

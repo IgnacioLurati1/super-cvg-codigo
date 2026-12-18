@@ -6,6 +6,8 @@ import Campo from '../components/Campo';
 import { BotonConectar } from '../components/Classroom';
 import GuardarEnDrive from '../components/GuardarEnDrive';
 import EntrarConGoogle from '../components/EntrarConGoogle';
+import Interruptor from '../components/Interruptor';
+import UsarConIA from '../components/UsarConIA';
 import { Cargando, ErrorConReintento } from '../components/Filas';
 import { EstadoDescargas, SeccionesQueBaja } from '../components/DescargasInteligentes';
 import PasosDeIos from '../components/PasosDeIos';
@@ -30,10 +32,10 @@ import { vaciarBodega } from '../lib/bodega';
 import { olvidarClassroom } from '../lib/classroom';
 import { disponibleGoogle, soltarGoogle, useGoogle } from '../lib/google';
 import { instalar, useInstalar } from '../lib/instalar';
-import { borrarMio, cambiarMio, escucharMio, exportarMio, importarMio, useMio, usuarioActual } from '../lib/mio';
-import { apagarIA, cambiarDireccionIA, direccionDe, prenderIA, useConexionIA } from '../lib/ia/conexion';
+import { borrarMio, cambiarMio, exportarMio, importarMio, useMio, usuarioActual } from '../lib/mio';
 import { borrarCopiaDrive, hayCopiaDrive, olvidarDrive, useDrive } from '../lib/sincro';
 import { estadoCalendario, olvidarCalendario } from '../lib/calendarioSincro';
+import { volverAVerPresentacion } from '../lib/presentacionVista';
 import { tituloDe, useSeo } from '../lib/seo';
 import { useConsulta } from '../lib/useConsulta';
 import { useMarcarVistos } from '../lib/vistos';
@@ -807,64 +809,6 @@ function TuClassroom() {
   return <BotonConectar enfocar={cambio} alConectar={() => { setCambio(true); avisar('Classroom conectado'); }} />;
 }
 
-// «Usar Super CVG desde una IA» (lib/ia/): the switch, the student's address to paste in their AI, and a new address
-// when the old one should stop working.
-function UsarConIA() {
-  const alumno = useSyncExternalStore(escucharMio, usuarioActual, () => null);
-  const conexion = useConexionIA(alumno);
-  const { avisar, confirmar } = useUI();
-  const [sinPortapapeles, setSinPortapapeles] = useState(false);
-  const campo = useRef(null);
-  const prendido = conexion?.prendido === true;
-  const direccion = conexion ? direccionDe(conexion.secreto) : '';
-  const cambiar = (si) => {
-    if (!(si ? prenderIA(alumno) : apagarIA(alumno))) avisar('No se pudo guardar. Fijate si el navegador deja guardar datos.', 'error');
-  };
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(direccion);
-      setSinPortapapeles(false);
-      avisar('Dirección copiada. Pegala en tu IA.');
-    } catch {
-      setSinPortapapeles(true);
-      campo.current?.select();
-    }
-  };
-  const otra = async () => {
-    const seguro = await confirmar({ titulo: '¿Cambiar la dirección?', texto: 'La que pegaste en tu IA deja de andar. Vas a tener que pegar la nueva.', boton: 'Cambiar la dirección' });
-    if (!seguro) return;
-    if (cambiarDireccionIA(alumno)) avisar('Dirección nueva. Pegala en tu IA.');
-    else avisar('No se pudo guardar. Fijate si el navegador deja guardar datos.', 'error');
-  };
-  return (
-    <>
-      <Interruptor
-        id="usar-con-ia"
-        nombre="Dejar que una IA use Super CVG"
-        ayuda="Lee tus materias, entregas, clases y fechas. Suma fechas, tarjetas y apuntes a lo tuyo. Lo podés deshacer. No entrega, no manda mensajes ni publica en el campus."
-        prendido={prendido}
-        alCambiar={cambiar}
-      />
-      {prendido && (
-        <>
-          <Campo etiqueta="Tu dirección" ayuda={sinPortapapeles ? 'No pudimos copiarla sola. Copiala de acá.' : 'Es solo tuya. No la compartas.'}>
-            <input ref={campo} className="campo__control" type="text" readOnly value={direccion} onFocus={(e) => e.target.select()} />
-          </Campo>
-          <div className="ajustes__botones">
-            <button type="button" className="boton" onClick={copiar}>Copiar dirección</button>
-            <button type="button" className="boton boton--secundario" onClick={otra}>Cambiar la dirección</button>
-          </div>
-          <ul className="ajustes__pasos">
-            <li><strong>Claude:</strong> en Personalizar, Conectores, tocá «+» y elegí el conector personalizado. Pegá esta dirección, sin inicio de sesión.</li>
-            <li><strong>ChatGPT:</strong> en Configuración, prendé el modo desarrollador y creá un conector con esta dirección. Según tu plan, quizás solo pueda leer.</li>
-            <li><strong>Claude Code:</strong> <code>claude mcp add --transport http super-cvg</code> y la dirección.</li>
-          </ul>
-        </>
-      )}
-    </>
-  );
-}
-
 // «Instalar Super CVG»: the browser installs it from the button (Chrome, Edge, Android), or the steps by hand (Safari on
 // iPhone and iPad). Installed, or where the browser can't, it isn't here (lib/instalar.js). An offer works once: after
 // the browser's window the card goes, and the focus goes to the section's title.
@@ -1061,21 +1005,6 @@ function ColoresDelCodigo({ ajustes, poner }) {
 }
 
 /** A setting that is on or off, with what it does underneath. */
-function Interruptor({ id, nombre, ayuda, prendido, alCambiar, marca }) {
-  return (
-    <div className="ajuste-si">
-      <span className="ajuste-si__texto">
-        <span className="ajuste-si__linea">
-          <label htmlFor={id} className="ajuste-si__nombre">{nombre}</label>
-          {marca && <span className="ajuste-si__marca">{marca}</span>}
-        </span>
-        <span id={`${id}-ayuda`} className="ajuste-si__ayuda">{ayuda}</span>
-      </span>
-      <input id={id} className="interruptor" type="checkbox" role="switch" checked={prendido} aria-describedby={`${id}-ayuda`} onChange={(e) => alCambiar(e.target.checked)} />
-    </div>
-  );
-}
-
 function Seccion({ id, titulo, bajada, children }) {
   const propio = useId();
   return (
@@ -1800,6 +1729,15 @@ export default function Configuracion() {
           </div>
         </Seccion>
       </Panel>
+
+      {/* At the very bottom, in every tab: the presentation of what Super CVG can do, again (presentacionVista.js). */}
+      <button type="button" className="ajustes__a-disenos ajustes__presentacion" onClick={volverAVerPresentacion}>
+        <span className="ajustes__a-disenos-texto">
+          <strong>Lo que podés hacer en Super CVG</strong>
+          <span>Volvé a ver las novedades, con un video de cada una.</span>
+        </span>
+        <span className="boton ajustes__a-disenos-boton" aria-hidden="true">Ver otra vez</span>
+      </button>
     </div>
   );
 }

@@ -18,6 +18,7 @@ import { olvidarTarjetaPreparada } from '../lib/repasoPendiente';
 import { usePaginaQuieta } from '../lib/quieto';
 import { usePorMandarDeLaSesion } from '../lib/mensajesPorMandar';
 import { useIAPrendida } from '../lib/ia/conexion';
+import { usePresentacion } from '../lib/presentacionVista';
 import { fijarUsuario } from '../lib/mio';
 import { cerrarSesion, useToken } from '../lib/sesion';
 import { olvidarPestanasSysacad, olvidarSysacad, preguntarSysacad } from '../lib/sysacad';
@@ -37,6 +38,8 @@ const HABIA_EN_VIVO = 'cl.envivo';
 const BarraDePrueba = lazy(() => import('../components/BarraDePrueba'));
 // «Usar Super CVG desde una IA» answering the student's AI: it comes apart, only while it's on.
 const ConexionIA = lazy(() => import('../components/ConexionIA'));
+// What Super CVG can do, once per student (presentacionVista.js).
+const Presentacion = lazy(() => import('../components/presentacion/Presentacion'));
 
 // The header folds into «Menú» when its links don't fit: it depends on the width, the letter size and the
 // text, so it is measured instead of guessed with a breakpoint. Measured while unfolded (what it needs),
@@ -133,6 +136,7 @@ export default function Layout() {
   const [abierto, setAbierto] = useState(false);
   const token = useToken();
   const iaPrendida = useIAPrendida();
+  const presentacion = usePresentacion();
   // A screen still downloading its code (CargandoPantalla shows it).
   const cargandoPantalla = useNavigation().state !== 'idle';
   const navegar = useNavigate();
@@ -287,6 +291,11 @@ export default function Layout() {
           {token && iaPrendida && (
             <Suspense fallback={null}>
               <ConexionIA />
+            </Suspense>
+          )}
+          {token && presentacion.abierta && (
+            <Suspense fallback={null}>
+              <Presentacion alCerrar={presentacion.cerrar} />
             </Suspense>
           )}
           {token && enPrueba && (

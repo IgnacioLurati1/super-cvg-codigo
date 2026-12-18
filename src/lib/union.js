@@ -112,6 +112,8 @@ export function piezas(mio) {
   for (const id of mio?.drive?.ocultos ?? []) p[`dr/o/${id}`] = 1;
   // The look: `aj` says the student has one (all at the default is a look too), and each setting differing from the
   // default is an element, the latest wins. Put back to the default, it is a deletion the others learn.
+  // Up to which presentation the student saw: seen on one device, it doesn't show on the others.
+  if (mio?.presentacion) p.pr = mio.presentacion;
   if (mio?.apariencia) {
     p.aj = 1;
     for (const [k, v] of Object.entries(mio.apariencia)) p[`aj/${k}`] = v;
@@ -161,6 +163,7 @@ export function armar(p) {
   const sysacadSuyo = [];
   const drive = { propios: [], sinCarrera: false, ocultos: [] };
   const apariencia = {};
+  let presentacion = 0;
   let conApariencia = false;
   const propias = new Map();
   const propia = (id) => {
@@ -218,6 +221,7 @@ export function armar(p) {
     else if ((r = /^dr\/p\/([\w-]{10,100})$/.exec(k))) drive.propios.push({ id: r[1], ...v });
     else if (k === 'dr/sin') drive.sinCarrera = true;
     else if ((r = /^dr\/o\/([\w-]{10,100})$/.exec(k))) drive.ocultos.push(r[1]);
+    else if (k === 'pr') presentacion = Number.isSafeInteger(v) ? v : 0;
     else if (k === 'aj') conApariencia = true;
     else if ((r = /^aj\/([A-Za-z]{1,30})$/.exec(k))) {
       conApariencia = true;
@@ -258,7 +262,7 @@ export function armar(p) {
   for (const s of Object.values(sinDescargar)) s.sort((a, b) => a - b);
   drive.propios.sort((a, b) => (a.id < b.id ? -1 : 1));
   drive.ocultos.sort();
-  return { materias, eventos, propias: salida, cursos, campus, horario, lecturas, hechas, laboratorio, proyectosLab, escritos, repaso, hoy, avisosOcultos, sysacadSuyo, drive, apariencia: conApariencia ? apariencia : null, sinDescargar };
+  return { materias, eventos, propias: salida, cursos, campus, horario, lecturas, hechas, laboratorio, proyectosLab, escritos, repaso, hoy, avisosOcultos, sysacadSuyo, drive, apariencia: conApariencia ? apariencia : null, sinDescargar, presentacion };
 }
 
 // Two versions of a text: if one already has the other, that one; if not, both, the newest first. `recorto` is called

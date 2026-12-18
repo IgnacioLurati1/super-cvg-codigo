@@ -93,7 +93,7 @@ async function contenidoDeMateria({ materia_id: id }) {
 }
 
 // A long PDF goes in parts of about this many letters: what a tool answer can carry (protocolo.js, TOPE_TEXTO).
-export const LETRAS_POR_PARTE = 50_000;
+export const LETRAS_POR_PARTE = 25_000;
 
 async function leerArchivo({ materia_id: id, archivo: pedido, desde_pagina: desde = 1 }) {
   const archivo = claveDeArchivo(pedido);

@@ -12,8 +12,12 @@ export const PREFIJO_SALA = 'cvg-ia-';
 // Eventos del canal: el pedido que manda la función y la respuesta de la pestaña.
 export const PEDIDO = 'p';
 export const RESPUESTA = 'r';
-// Lo más largo que contesta una herramienta, en caracteres: el Realtime gratis corta los mensajes grandes.
-export const TOPE_TEXTO = 60_000;
+// Lo más largo que contesta una herramienta, en caracteres: todo eso lo paga la IA del alumno, en cada mensaje que
+// sigue. Lo que es más largo viene en partes (LETRAS_POR_PARTE de src/lib/ia/herramientas.js).
+export const TOPE_TEXTO = 30_000;
+// Lo que deja pasar la función: el Realtime gratis corta los mensajes grandes. Es más que TOPE_TEXTO para que una
+// pestaña sin actualizar, que todavía manda partes de 50.000, no pierda el final de cada una.
+export const TOPE_RED = 60_000;
 // Un pedido más viejo que esto no se atiende (reloj de la función contra el de la pestaña, con margen).
 export const VIGENCIA_MS = 2 * 60_000;
 
@@ -80,8 +84,8 @@ export function datosValidos(d) {
   }
 }
 
-/** Un texto recortado a TOPE_TEXTO, avisando que sigue. */
-export function recortar(texto) {
+/** Un texto recortado a `tope` (TOPE_TEXTO si no se dice), avisando que sigue. */
+export function recortar(texto, tope = TOPE_TEXTO) {
   const t = String(texto ?? '');
-  return t.length <= TOPE_TEXTO ? t : `${t.slice(0, TOPE_TEXTO)}\n\n[Recortado: había más. Pedí algo más puntual.]`;
+  return t.length <= tope ? t : `${t.slice(0, tope)}\n\n[Recortado: había más. Pedí algo más puntual.]`;
 }

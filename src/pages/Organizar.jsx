@@ -433,7 +433,7 @@ export default function Organizar() {
       <div className="titular">
         <h1>Organizar comisiones</h1>
       </div>
-      <p className="organizar__intro">Elegí qué querés cursar y cuándo podés ir. Te armamos las comisiones que mejor te quedan.</p>
+      <p className="organizar__intro">Elegí qué querés cursar y cuándo podés ir. Ves las comisiones que mejor te quedan.</p>
 
       {horarios.error && !datos && <ErrorConReintento texto={horarios.error} recargar={horarios.recargar} />}
       {cargando && <Cargando texto="Buscando los horarios" />}

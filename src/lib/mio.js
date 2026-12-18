@@ -23,7 +23,7 @@ const LIMITES = { nombre: 200, nota: 20_000, tarea: 200, titulo: 200, lista: 300
 
 const A_MANO_VACIO = Object.freeze({ cursos: Object.freeze({}), extras: Object.freeze({}) });
 const HORARIO_VACIO = Object.freeze({ extras: Object.freeze([]), aMano: A_MANO_VACIO });
-const VACIO = Object.freeze({ materias: Object.freeze({}), eventos: Object.freeze([]), propias: Object.freeze([]), cursos: Object.freeze({}), campus: Object.freeze({}), horario: HORARIO_VACIO, lecturas: Object.freeze({}), hechas: Object.freeze({}), laboratorio: Object.freeze([]), proyectosLab: Object.freeze([]), escritos: Object.freeze([]), repaso: Object.freeze([]), hoy: HOY_VACIO, avisosOcultos: Object.freeze([]), sysacadSuyo: Object.freeze([]), drive: DRIVE_VACIO, apariencia: null, sinDescargar: Object.freeze({}) });
+const VACIO = Object.freeze({ materias: Object.freeze({}), eventos: Object.freeze([]), propias: Object.freeze([]), cursos: Object.freeze({}), campus: Object.freeze({}), horario: HORARIO_VACIO, lecturas: Object.freeze({}), hechas: Object.freeze({}), laboratorio: Object.freeze([]), proyectosLab: Object.freeze([]), escritos: Object.freeze([]), repaso: Object.freeze([]), hoy: HOY_VACIO, avisosOcultos: Object.freeze([]), sysacadSuyo: Object.freeze([]), drive: DRIVE_VACIO, apariencia: null, sinDescargar: Object.freeze({}), presentacion: 0 });
 const MATERIA_VACIA = Object.freeze({
   secciones: [], ocultos: [], nombres: {}, orden: {}, vistos: [], parcial: [], nota: '', tareas: [], fechas: [], descartes: [], foto: null, classroom: null, lugares: {},
   ordenSecciones: [], plegadas: [], comision: null, aulas: {},
@@ -320,6 +320,8 @@ export function sanearMio(datos) {
     apariencia: datos?.apariencia && typeof datos.apariencia === 'object' ? aparienciaQueViaja(datos.apariencia) : null,
     // The sections each campus course skips in the night downloads (descargas.js): only numbers.
     sinDescargar: sanearSinDescargar(datos?.sinDescargar),
+    // Up to which version of the presentation of what Super CVG can do the student saw (presentacionVista.js).
+    presentacion: Number.isSafeInteger(datos?.presentacion) && datos.presentacion > 0 && datos.presentacion <= 1000 ? datos.presentacion : 0,
   };
 }
 

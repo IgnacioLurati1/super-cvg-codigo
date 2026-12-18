@@ -1557,6 +1557,14 @@ h3.ajustes__leyenda {
   transition: border-color 160ms ease, transform 160ms ease;
 }
 
+.ajustes__presentacion {
+  width: 100%;
+  margin: 40px 0 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .ajustes__a-disenos:hover {
   border-color: var(--accion);
 }

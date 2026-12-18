@@ -8,6 +8,36 @@ export const PENDIENTES = [];
 
 export const NOVEDADES = [
   {
+    fecha: '2026-12-18',
+    titulo: 'Mirá todo',
+    funciones: [
+      {
+        tipo: 'nuevo',
+        nombre: 'Lo que podés hacer en Super CVG',
+        texto: 'Al entrar ves cada función con un video corto. Aparece una sola vez, en todos tus dispositivos.',
+        puntos: [
+          'Desde ahí te probás un diseño al azar, conectás tu IA y prendés Google Drive.',
+          'La volvés a ver al final de Configuración, con «Ver otra vez».',
+        ],
+      },
+      {
+        tipo: 'mejora',
+        nombre: 'Super CVG en tu IA',
+        texto: 'Gasta menos de tu plan de IA y contesta más rápido cuando hace varias cosas seguidas.',
+        puntos: ['Un PDF largo le llega en partes más chicas. Lee solo hasta donde le hace falta.'],
+      },
+      {
+        tipo: 'mejora',
+        nombre: 'Diseños',
+        texto: '«Darme un diseño al azar» elige entre todos los que subieron los alumnos.',
+      },
+    ],
+    arreglos: [
+      'Los avisos de abajo ya no aparecen ni desaparecen de golpe.',
+      'En el calendario, el «+2» de los días que marca la facultad ya se lee con el tema oscuro.',
+    ],
+  },
+  {
     fecha: '2026-12-16',
     titulo: 'Vibestudying',
     funciones: [

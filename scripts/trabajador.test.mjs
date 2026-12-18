@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { armarTrabajador, nucleoDe, precargaDe } from './trabajador.mjs';
+import { armarTrabajador, nucleoDe, precargaDe, SIN_PRECARGA } from './trabajador.mjs';
 
 let dist;
 const escribir = (ruta, texto = ruta) => {
@@ -65,6 +65,11 @@ describe('the service worker', () => {
     const { nucleo, resto } = precargaDe(dist, MANIFIESTO);
     expect(nucleo.slice(0, 4)).toEqual(['', '404.html', 'ajustes.js', 'manifest.webmanifest']);
     expect(resto).toEqual(['assets/EnVisor-e1.js', 'assets/Laboratorio-l1.js', 'assets/fira-code-latin-400-c1.woff2', 'assets/kalam-latin-700-k1.woff2', 'assets/lib-codemirror-x1.js', 'assets/motor-y1.js']);
+  });
+
+  it('never keeps the clips of the presentation beforehand: megabytes seen once', () => {
+    expect(SIN_PRECARGA.test('assets/drive-VJr_YR2L.mp4')).toBe(true);
+    expect(SIN_PRECARGA.test('assets/Presentacion-BjqwScPW.js')).toBe(false);
   });
 
   it('fails when a main screen is no longer in the build, instead of keeping less quietly', () => {

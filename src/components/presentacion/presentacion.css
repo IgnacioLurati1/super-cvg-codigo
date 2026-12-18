@@ -1,0 +1,357 @@
+/* The presentation of what Super CVG can do (Presentacion.jsx). Everything from tokens.css, so it follows the
+   student's theme and design. */
+.presenta {
+  /* Anchored at the top: going from slide to slide, the clip stays put and only the bottom grows. */
+  margin: max(1rem, 6dvh) auto auto;
+  width: min(54rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - max(1rem, 6dvh) - 1rem);
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-bloque);
+  background: var(--superficie);
+  color: var(--texto);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.presenta[open] {
+  display: flex;
+  flex-direction: column;
+  animation: presenta-entra 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Light enough to see the page change behind when a design is used. */
+.presenta::backdrop {
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+
+/* ---------- The clip ---------- */
+.presenta__escena {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  max-height: 52dvh;
+  background: #000;
+  overflow: hidden;
+}
+.presenta__escena[data-vertical] {
+  background: var(--pizarron);
+}
+.presenta__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: presenta-funde 240ms ease-out;
+}
+.presenta__video--vertical {
+  object-fit: contain;
+}
+.presenta__falta {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  padding: 2rem 4.5rem;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
+  text-align: center;
+}
+.presenta__falta p {
+  margin: 0.25rem 0;
+}
+
+/* The bars on top, one per slide: the one showing fills with its clip. */
+.presenta__escena::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4.5rem;
+  background: linear-gradient(color-mix(in srgb, #000 60%, transparent), transparent);
+  z-index: 1;
+  pointer-events: none;
+}
+.presenta__barras {
+  position: absolute;
+  inset: 0 3.5rem auto 0.75rem;
+  display: flex;
+  gap: 0.375rem;
+  padding-block: 0.75rem;
+  z-index: 2;
+}
+.presenta__barra {
+  flex: 1;
+  position: relative;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.presenta__barra::before,
+.presenta__relleno {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 2px) 0 auto;
+  height: 4px;
+  border-radius: 2px;
+}
+.presenta__barra::before {
+  background: color-mix(in srgb, #fff 35%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, #000 20%, transparent);
+}
+.presenta__relleno {
+  background: #fff;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.presenta__barra[data-vista] .presenta__relleno {
+  transform: none;
+}
+.presenta__barra[aria-current] .presenta__relleno {
+  transform: scaleX(var(--avance, 0));
+}
+.presenta__barra:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  border-radius: 4px;
+}
+
+.presenta__cerrar,
+.presenta__flecha {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #000 55%, transparent);
+  color: #fff;
+  cursor: pointer;
+  z-index: 1;
+  transition: background-color 150ms, transform 150ms;
+}
+.presenta__cerrar {
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.presenta__flecha {
+  top: calc(50% - 1.5rem);
+  width: 3rem;
+  height: 3rem;
+}
+.presenta__flecha--atras {
+  left: 0.75rem;
+}
+.presenta__flecha--adelante {
+  right: 0.75rem;
+}
+.presenta__flecha:disabled {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .presenta__cerrar:hover,
+  .presenta__flecha:hover {
+    background: color-mix(in srgb, #000 75%, transparent);
+  }
+}
+.presenta__flecha:active {
+  transform: scale(0.94);
+}
+.presenta__cerrar:focus-visible,
+.presenta__flecha:focus-visible,
+.presenta__pausa:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.presenta__pausa {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #000 55%, transparent);
+  color: #fff;
+  font: inherit;
+  font-size: var(--t-chica);
+  cursor: pointer;
+}
+
+/* ---------- What it is and its button ---------- */
+.presenta__alto {
+  flex: none;
+  overflow: hidden;
+  transition: height 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.presenta__cuerpo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1rem 2rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  animation: presenta-adelante 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.presenta__cuerpo[data-hacia='atras'] {
+  animation-name: presenta-atras;
+}
+.presenta__cuerpo[data-con-ajustes] {
+  grid-template-columns: 1fr;
+}
+.presenta__texto {
+  max-width: 38rem;
+}
+.presenta__texto p {
+  margin: 0;
+}
+.presenta__cuenta {
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.presenta__titulo {
+  margin: 0.125rem 0 0.5rem;
+  font-family: var(--fuente-titulos);
+  font-size: var(--t-h2);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.presenta__texto .presenta__donde {
+  margin-top: 0.5rem;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+.presenta__botones {
+  display: flex;
+  gap: 0.5rem;
+}
+.presenta__estado {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  color: var(--texto-suave);
+  font-size: var(--t-chica);
+}
+.presenta__estado:empty {
+  display: none;
+}
+.presenta__accion--ajustes {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.presenta__pie {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .presenta__flecha,
+  .presenta__cuenta {
+    display: none;
+  }
+  .presenta__pie {
+    margin-top: auto;
+  }
+  /* The arrows, at the bottom where the thumb is. */
+  .presenta__pie {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--borde);
+    background: var(--superficie);
+  }
+  .presenta__paso {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid var(--borde-control);
+    border-radius: 50%;
+    background: var(--superficie);
+    color: var(--texto);
+    cursor: pointer;
+  }
+  .presenta__paso:last-child {
+    border-color: var(--accion);
+    background: var(--accion);
+    color: var(--accion-texto);
+  }
+  .presenta__paso:disabled {
+    visibility: hidden;
+  }
+  .presenta__paso:focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 2px;
+  }
+  .presenta__paso-cuenta {
+    color: var(--texto-suave);
+    font-size: var(--t-chica);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .presenta {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .presenta__escena {
+    max-height: 42dvh;
+    padding-top: env(safe-area-inset-top);
+  }
+  .presenta__cuerpo {
+    grid-template-columns: 1fr;
+    align-items: start;
+    align-content: start;
+    padding: 1rem 1rem 1.25rem;
+  }
+  .presenta__titulo {
+    font-size: var(--t-h3);
+  }
+  .presenta__flecha {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .presenta__botones .boton {
+    flex: 1;
+  }
+}
+
+@keyframes presenta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes presenta-funde {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes presenta-adelante {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes presenta-atras {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presenta__alto {
+    transition: none;
+  }
+  .presenta[open],
+  .presenta__video,
+  .presenta__cuerpo {
+    animation: none;
+  }
+}

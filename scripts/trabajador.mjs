@@ -18,8 +18,9 @@ const RAIZ = path.resolve(import.meta.dirname, '..');
 
 // The workers of the Laboratorio and of Consultron (megabytes, and only with the lab or the local model open) and the 3D
 // of the sign-in screen and the entrance (lib-three, only before coming in). Each is kept the first time it is used.
-// And the fonts in .woff: every browser that has service workers reads .woff2.
-export const SIN_PRECARGA = /^assets\/((consultron|python|c|sql|js)\.worker-|lib-three-)|\.woff$/;
+// And the fonts in .woff: every browser that has service workers reads .woff2. The clips of the presentation (.mp4),
+// megabytes seen once.
+export const SIN_PRECARGA = /^assets\/((consultron|python|c|sql|js)\.worker-|lib-three-)|\.(woff|mp4)$/;
 // Besides the first page (Hoy, Entrar), by their source: a screen renamed or moved fails here, not quietly.
 export const PANTALLAS_DEL_NUCLEO = ['src/pages/Materias.jsx', 'src/pages/Materia.jsx', 'src/pages/Calendario.jsx', 'src/pages/Mensajes.jsx', 'src/pages/Carrera.jsx', 'src/components/PreviaHoja.jsx', 'src/components/VisorPdf.jsx'];
 // Of the fonts the first page links, only Barlow, the site's letter: the code ones and Kalam (the «Hoja» style and the
